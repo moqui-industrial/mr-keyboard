@@ -23,22 +23,23 @@ index baf96c9..2e2218a 100644
  
  The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
 diff --git i/build.gradle w/build.gradle
-index b569e2d..88a7c09 100644
+index b569e2d..2499d05 100644
 --- i/build.gradle
 +++ w/build.gradle
-@@ -201,7 +201,10 @@ android {
+@@ -201,7 +201,11 @@ android {
          versionName getVersionName()
          versionCode getVersionCode()
  
 -        applicationId 'org.futo.inputmethod.latin'
 +        applicationId 'org.moqui.mrkeyboard'
++        ndk { abiFilters 'arm64-v8a' }
 +        def profile = new XmlSlurper().parse(file('../MoquiConf.xml')).'mr-keyboard'
 +        buildConfigField 'boolean', 'AUTO_STOP', profile.'@auto-stop'.text()
 +        buildConfigField 'float', 'CORRECTION_RATIO', profile.'@correction-ratio'.text() + '.0f'
          testApplicationId 'org.futo.inputmethod.latin.tests'
          testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
          vectorDrawables.useSupportLibrary = false
-@@ -213,12 +216,6 @@ android {
+@@ -213,12 +217,6 @@ android {
          }
      }
  
@@ -51,7 +52,7 @@ index b569e2d..88a7c09 100644
      final def keystorePropertiesFile = rootProject.file("keystore.properties")
      def releaseSigning = signingConfigs.debug
      if (keystorePropertiesFile.exists()) {
-@@ -288,7 +285,7 @@ android {
+@@ -288,7 +286,7 @@ android {
              versionNameSuffix "-unstable"
  
              buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
@@ -60,7 +61,7 @@ index b569e2d..88a7c09 100644
              buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
              buildConfigField "String", "BRANCH", "\"${getBranch()}\""
              getIsDefault().set(true)
-@@ -299,7 +296,7 @@ android {
+@@ -299,7 +297,7 @@ android {
          stable {
              dimension "buildType"
              buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
@@ -69,7 +70,7 @@ index b569e2d..88a7c09 100644
              buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
              buildConfigField "String", "BRANCH", "\"${getBranch()}\""
  
-@@ -368,7 +365,7 @@ android {
+@@ -368,7 +366,7 @@ android {
      }
  
      aaptOptions {

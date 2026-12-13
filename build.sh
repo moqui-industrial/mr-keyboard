@@ -16,11 +16,16 @@ fi
 digest=$(sed -n 's/.*model-sha256="\([^"]*\)".*/\1/p' MoquiConf.xml)
 printf '%s  %s\n' "$digest" "$model" | sha256sum --check
 cd android
-export VERSION_NAME=1.0.0 VERSION_CODE=1
-./gradlew --max-workers 4 -Pandroid.injected.build.abi=arm64-v8a :voiceinput-shared:testDebugUnitTest assembleStableRelease
+export VERSION_NAME=1.0.1 VERSION_CODE=2
+./gradlew --max-workers 4 :voiceinput-shared:testDebugUnitTest assembleStableRelease
 
-apk=build/intermediates/apk/stable/release/android-stable-release.apk
+apk=build/outputs/apk/stable/release/android-stable-release.apk
 tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/35.0.0"
 "$tools/apksigner" verify --print-certs "$apk"
 "$tools/zipalign" -c -P 16 4 "$apk"
+manifest=$("$tools/aapt" dump xmltree "$apk" AndroidManifest.xml)
+if grep -q 'android:testOnly' <<< "$manifest"; then
+    echo "Refusing to package a test-only APK" >&2
+    exit 1
+fi
 cp "$apk" ../Mr-Keyboard-arm64.apk
