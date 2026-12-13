@@ -1,0 +1,574 @@
+diff --git i/.gitignore w/.gitignore
+index 0159a02..ca81862 100644
+--- i/.gitignore
++++ w/.gitignore
+@@ -12,4 +12,5 @@ java/res/raw/mozc.data
+ .cxx
+ java/src/org/futo/inputmethod/keyboard/internal/KeyboardTextsTable.java
+ 
+-atl/
+\ No newline at end of file
++atl/
++/java/assets/small_en_acft_q8_0.bin
+diff --git i/README.md w/README.md
+index baf96c9..2e2218a 100644
+--- i/README.md
++++ w/README.md
+@@ -1,3 +1,7 @@
++# Mr. Keyboard and Mr. Voice
++
++**Modified personal fork of FUTO Keyboard.** Changes include live dictation, a larger English model and stricter correction defaults. See LICENSE.md.
++
+ # FUTO Keyboard
+ 
+ The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
+diff --git i/build.gradle w/build.gradle
+index b569e2d..88a7c09 100644
+--- i/build.gradle
++++ w/build.gradle
+@@ -201,7 +201,10 @@ android {
+         versionName getVersionName()
+         versionCode getVersionCode()
+ 
+-        applicationId 'org.futo.inputmethod.latin'
++        applicationId 'org.moqui.mrkeyboard'
++        def profile = new XmlSlurper().parse(file('../MoquiConf.xml')).'mr-keyboard'
++        buildConfigField 'boolean', 'AUTO_STOP', profile.'@auto-stop'.text()
++        buildConfigField 'float', 'CORRECTION_RATIO', profile.'@correction-ratio'.text() + '.0f'
+         testApplicationId 'org.futo.inputmethod.latin.tests'
+         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+         vectorDrawables.useSupportLibrary = false
+@@ -213,12 +216,6 @@ android {
+         }
+     }
+ 
+-    signingConfigs {
+-        debug {
+-            storeFile file("java/shared.keystore")
+-        }
+-    }
+-
+     final def keystorePropertiesFile = rootProject.file("keystore.properties")
+     def releaseSigning = signingConfigs.debug
+     if (keystorePropertiesFile.exists()) {
+@@ -288,7 +285,7 @@ android {
+             versionNameSuffix "-unstable"
+ 
+             buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
+-            buildConfigField "boolean", "UPDATE_CHECKING", "true"
++            buildConfigField "boolean", "UPDATE_CHECKING", "false"
+             buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
+             buildConfigField "String", "BRANCH", "\"${getBranch()}\""
+             getIsDefault().set(true)
+@@ -299,7 +296,7 @@ android {
+         stable {
+             dimension "buildType"
+             buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
+-            buildConfigField "boolean", "UPDATE_CHECKING", "true"
++            buildConfigField "boolean", "UPDATE_CHECKING", "false"
+             buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
+             buildConfigField "String", "BRANCH", "\"${getBranch()}\""
+ 
+@@ -368,7 +365,7 @@ android {
+     }
+ 
+     aaptOptions {
+-        noCompress 'dict'
++        noCompress 'dict', 'bin'
+     }
+ 
+     packagingOptions {
+diff --git i/java/res/values/strings-appname.xml w/java/res/values/strings-appname.xml
+index 1134427..e26aa5b 100644
+--- i/java/res/values/strings-appname.xml
++++ w/java/res/values/strings-appname.xml
+@@ -1,14 +1,14 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <!-- Application name for the keyboard. "FUTO" should not be translated. -->
+-    <string name="english_ime_name">FUTO Keyboard</string>
++    <string name="english_ime_name">Mr. Keyboard</string>
+ 
+     <!-- Name of Android spell checker service. "FUTO" should not be translated. -->
+-    <string name="spell_checker_service_name">FUTO Spell Checker</string>
++    <string name="spell_checker_service_name">Mr. Spell Checker</string>
+ 
+     <!-- Title for Android Keyboard settings screen. "FUTO" should not be translated. -->
+-    <string name="english_ime_settings">FUTO Keyboard Settings</string>
++    <string name="english_ime_settings">Mr. Keyboard Settings</string>
+ 
+     <!-- Title for the spell checking service settings screen. "FUTO" should not be translated. -->
+-    <string name="android_spell_checker_settings">FUTO Spell Checker Settings</string>
++    <string name="android_spell_checker_settings">Mr. Spell Checker Settings</string>
+ </resources>
+\ No newline at end of file
+diff --git i/java/res/values/strings-uix.xml w/java/res/values/strings-uix.xml
+index a515d65..bfe38e0 100644
+--- i/java/res/values/strings-uix.xml
++++ w/java/res/values/strings-uix.xml
+@@ -45,7 +45,7 @@
+     <string name="action_emoji_search_for_emojis">Search</string>
+ 
+     <!-- For voice input action -->
+-    <string name="action_voice_input_title">Voice Input</string>
++    <string name="action_voice_input_title">Mr. Voice</string>
+     <!-- Same as the one above but it uses the device's default system voice input instead of the built-in -->
+     <string name="action_system_voice_input_title">Voice Input (System)</string>
+     <string name="action_voice_input_no_model_for_language_x_installed">No voice input model installed for <xliff:g name="language" example="español">%s</xliff:g>, tap to check options?</string>
+diff --git i/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt w/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt
+index 5906d48..e4400bd 100644
+--- i/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt
++++ w/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt
+@@ -78,6 +78,7 @@ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInp
+ 
+     private var isFinished = false
+     private var partialText = ""
++    private val originalSelection = ic?.getSelectedText(0)?.toString().orEmpty()
+     override fun updatePartial(text: String) {
+         if (isFinished || !useComposingMode) return
+         helper.requestCursorUpdate()
+@@ -102,10 +103,19 @@ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInp
+         (ic as? InputConnectionInternalComposingWrapper)?.send()
+     }
+ 
+-    override fun cancel() {
+-        helper.requestCursorUpdate()
+-        commit(partialText)
+-        (ic as? InputConnectionInternalComposingWrapper)?.send()
++    override fun cancel() = endDraft(partialText)
++
++    override fun discard() = endDraft(originalSelection)
++
++    private fun endDraft(text: String) {
++        if (isFinished) return
++        if (partialText.isNotEmpty()) {
++            commit(text)
++        } else {
++            isFinished = true
++            helper.endInputTransaction(this)
++            (ic as? InputConnectionInternalComposingWrapper)?.send()
++        }
+     }
+ 
+     fun ensureFinished() {
+diff --git i/java/src/org/futo/inputmethod/latin/uix/Action.kt w/java/src/org/futo/inputmethod/latin/uix/Action.kt
+index 1572fa8..4915a88 100644
+--- i/java/src/org/futo/inputmethod/latin/uix/Action.kt
++++ w/java/src/org/futo/inputmethod/latin/uix/Action.kt
+@@ -40,6 +40,7 @@ interface ActionInputTransaction {
+     fun updatePartial(text: String)
+     fun commit(text: String)
+     fun cancel()
++    fun discard()
+ }
+ 
+ data class DialogRequestItem(
+diff --git i/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt w/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt
+index ef230ee..de6d943 100644
+--- i/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt
++++ w/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt
+@@ -46,7 +46,7 @@ val AUDIO_FOCUS = SettingsKey(
+ 
+ val USE_VAD_AUTOSTOP = SettingsKey(
+     key = booleanPreferencesKey("use_vad_autostop"),
+-    default = true
++    default = org.futo.inputmethod.latin.BuildConfig.AUTO_STOP
+ )
+ 
+ val ENGLISH_MODEL_INDEX = SettingsKey(
+diff --git i/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt w/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
+index b518539..5afce59 100644
+--- i/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
++++ w/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
+@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.MutableState
+ import androidx.compose.runtime.mutableStateOf
+@@ -226,6 +227,13 @@ private class VoiceInputActionWindow(
+                     recognizerView.value != null -> recognizerView.value!!.Content()
+                 }
+             }
++            TextButton(
++                modifier = Modifier.align(Alignment.BottomEnd),
++                onClick = {
++                    inputTransaction.discard()
++                    manager.closeActionWindow()
++                }
++            ) { Text(stringResource(R.string.cancel)) }
+         }
+     }
+ 
+@@ -268,7 +276,7 @@ private class VoiceInputActionWindow(
+ 
+         manager.getLifecycleScope().launch(Dispatchers.Main) {
+             val sanitized = ModelOutputSanitizer.sanitize(result, inputTransaction.textContext)
+-            inputTransaction.commit(sanitized)
++            if (sanitized.isBlank()) inputTransaction.cancel() else inputTransaction.commit(sanitized)
+             manager.announce(result)
+             manager.closeActionWindow()
+         }
+diff --git i/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt w/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt
+index 85d8481..c99e0b6 100644
+--- i/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt
++++ w/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt
+@@ -36,7 +36,7 @@ import kotlin.math.ceil
+ 
+ val AutocorrectThresholdSetting = SettingsKey(
+     floatPreferencesKey("lm_autocorrect_threshold"),
+-    4.0f
++    BuildConfig.CORRECTION_RATIO
+ )
+ 
+ val BinaryDictTransformerWeightSetting = SettingsKey(
+@@ -398,6 +398,9 @@ public class LanguageModelFacilitator(
+         }
+ 
+ 
++        if (suggestedWordsDict.mTypedWordValid && autocorrectWord == null) {
++            suggestedWords.mWillAutoCorrect = false
++        }
+         return suggestedWords
+     }
+ 
+diff --git i/java/unstable/res/values/strings-appname.xml w/java/unstable/res/values/strings-appname.xml
+index f95e4b0..c2bc18c 100644
+--- i/java/unstable/res/values/strings-appname.xml
++++ w/java/unstable/res/values/strings-appname.xml
+@@ -1,14 +1,14 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <!-- Application name for the dev version of keyboard. "FUTO" should not be translated. -->
+-    <string name="english_ime_name">FUTO Keyboard [Dev Build]</string>
++    <string name="english_ime_name">Mr. Keyboard [Dev Build]</string>
+ 
+     <!-- Name of Android spell checker service. "FUTO" should not be translated. -->
+-    <string name="spell_checker_service_name">FUTO Spell Checker [Dev Build]</string>
++    <string name="spell_checker_service_name">Mr. Spell Checker [Dev Build]</string>
+ 
+     <!-- Title for Android Keyboard settings screen. "FUTO" should not be translated. -->
+-    <string name="english_ime_settings">FUTO Keyboard Settings [Dev Build]</string>
++    <string name="english_ime_settings">Mr. Keyboard Settings [Dev Build]</string>
+ 
+     <!-- Title for the spell checking service settings screen. "FUTO" should not be translated. -->
+-    <string name="android_spell_checker_settings">FUTO Spell Checker Settings [Dev Build]</string>
++    <string name="android_spell_checker_settings">Mr. Spell Checker Settings [Dev Build]</string>
+ </resources>
+diff --git i/voiceinput-shared/build.gradle w/voiceinput-shared/build.gradle
+index fc8eb25..24ee5be 100644
+--- i/voiceinput-shared/build.gradle
++++ w/voiceinput-shared/build.gradle
+@@ -110,6 +110,7 @@ android {
+ }
+ 
+ dependencies {
++    testImplementation 'junit:junit:4.13.2'
+     implementation 'androidx.core:core-ktx:1.13.1'
+     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
+     implementation 'androidx.lifecycle:lifecycle-runtime:2.8.4'
+diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
+index 22e130b..0ac4f4d 100644
+--- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
++++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
+@@ -29,6 +29,7 @@ import kotlinx.coroutines.cancelAndJoin
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+ import kotlinx.coroutines.yield
++import org.futo.voiceinput.shared.ggml.DecodingMode
+ import org.futo.voiceinput.shared.ggml.InferenceCancelledException
+ import org.futo.voiceinput.shared.ggml.InvalidModelException
+ import org.futo.voiceinput.shared.types.AudioRecognizerListener
+@@ -99,7 +100,9 @@ class AudioRecognizer(
+     private val listener: AudioRecognizerListener,
+     private val settings: AudioRecognizerSettings
+ ) {
+-    private var isRecording = false
++    @Volatile private var isRecording = false
++    private var previewJob: Job? = null
++    private val preview = PreviewWindow()
+     private var recorder: AudioRecord? = null
+ 
+     private val modelRunner = MultiModelRunner(modelManager)
+@@ -222,6 +225,7 @@ class AudioRecognizer(
+         recorder?.release()
+         recorder = null
+ 
++        previewJob?.cancel()
+         modelJob?.cancel()
+         isRecording = false
+ 
+@@ -308,6 +312,34 @@ class AudioRecognizer(
+         return false
+     }
+ 
++    // Called on Main while the capture coroutine is suspended. Never queue old audio.
++    private fun previewSpeech() {
++        if (!isRecording || previewJob?.isActive == true || loadModelJob?.isCompleted != true) return
++        val samples = preview.snapshot(floatSamples.array(), floatSamples.position()) ?: return
++        val config = settings.modelRunConfiguration
++        val fast = if (config.primaryModel === BUILTIN_ENGLISH_MODEL) {
++            config.copy(primaryModel = ENGLISH_MODELS.first())
++        } else config
++
++        previewJob = lifecycleScope.launch {
++            val result = try {
++                withContext(Dispatchers.Default) {
++                    modelRunner.run(samples, fast, settings.decodingConfiguration,
++                        object : ModelInferenceCallback by runnerCallback {
++                            override fun updateStatus(state: InferenceState) {}
++                        }, DecodingMode.Greedy)
++                }
++            } catch (_: InferenceCancelledException) {
++                return@launch
++            } catch (_: InvalidModelException) {
++                return@launch
++            }
++            if (!isRecording) return@launch
++            val draft = preview.render(samples.size, if (isBlankResult(result)) "" else result)
++            if (draft.isNotBlank()) listener.partialResult(draft)
++        }
++    }
++
+     private suspend fun recordingJob(recorder: AudioRecord, vad: VadModel?) {
+         var hasTalked = false
+         var anyNoiseAtAll = false
+@@ -330,10 +362,12 @@ class AudioRecognizer(
+         while (isRecording) {
+             yield()
+             val nRead = recorder.read(samples, 0, 1600, AudioRecord.READ_BLOCKING)
+-            if (nRead <= 0) break
+-            yield()
++            if (nRead <= 0) {
++                withContext(Dispatchers.Main) { finish() }
++                return
++            }
+ 
+-            var isRunningOutOfSpace = (floatSamples.remaining() < nRead.coerceAtLeast(1600)) && !expandSpaceIfAllowed()
++            val isRunningOutOfSpace = (floatSamples.remaining() < nRead.coerceAtLeast(1600)) && !expandSpaceIfAllowed()
+ 
+             val hasNotTalkedRecently = hasTalked && (numConsecutiveNonSpeech > 66) && useVAD
+             if (isRunningOutOfSpace || hasNotTalkedRecently) {
+@@ -413,7 +447,8 @@ class AudioRecognizer(
+ 
+             yield()
+             withContext(Dispatchers.Main) {
+-                listener.updateMagnitude(magnitude, state)
++                if (isRecording) listener.updateMagnitude(magnitude, state)
++                if (hasTalked) previewSpeech()
+             }
+ 
+             // Skip ahead as much as possible, in case we are behind (taking more than
+@@ -449,6 +484,7 @@ class AudioRecognizer(
+     @Throws(SecurityException::class)
+     private fun createRecorderAndJob(preferBluetoothMic: Boolean): MicrophoneDeviceState {
+         isRecording = false
++        previewJob?.cancel()
+         recorder?.stop()
+ 
+         val bluetoothInfo = setCommunicationDevice(preferBluetoothMic)
+@@ -534,10 +570,8 @@ class AudioRecognizer(
+             listener.languageDetected(language)
+         }
+ 
+-        override fun partialResult(string: String) {
+-            if(isBlankResult(string)) return
+-            listener.partialResult(string)
+-        }
++        // Keep the complete draft visible until the final transcript replaces it.
++        override fun partialResult(string: String) {}
+     }
+ 
+     private suspend fun runModel() {
+@@ -548,7 +582,8 @@ class AudioRecognizer(
+             }
+         }
+ 
+-        val floatArray = floatSamples.array().sliceArray(0 until floatSamples.position())
++        // Pad the last word with silence without holding the microphone open.
++        val floatArray = floatSamples.array().copyOf(floatSamples.position() + 4800)
+ 
+         yield()
+         val outputText = try {
+@@ -569,28 +604,35 @@ class AudioRecognizer(
+         }
+ 
+         yield()
+-        lifecycleScope.launch {
+-            withContext(Dispatchers.Main) {
+-                yield()
+-                listener.finished(text)
+-            }
+-        }
++        withContext(Dispatchers.Main) { listener.finished(text) }
+     }
+ 
+     private fun onFinishRecording() {
+-        recorderJob?.cancel()
++        val capture = recorderJob
+ 
+         if (!isRecording) {
+             throw IllegalStateException("Should not call onFinishRecording when not recording")
+         }
+ 
+         isRecording = false
+-        recorder?.stop()
+-
++        previewJob?.cancel()
++        modelRunner.cancelAll()
+         listener.processing()
+ 
++        val source = recorder
+         modelJob = lifecycleScope.launch {
++            capture?.join()
+             withContext(Dispatchers.Default) {
++                if (source != null) {
++                    val tail = ShortArray(1600)
++                    while (true) {
++                        yield()
++                        val count = source.read(tail, 0, tail.size, AudioRecord.READ_NON_BLOCKING)
++                        if (count <= 0 || (floatSamples.remaining() < count && !expandSpaceIfAllowed())) break
++                        for (i in 0 until count) floatSamples.put(tail[i].toFloat() / Short.MAX_VALUE)
++                    }
++                    source.stop()
++                }
+                 runModel()
+             }
+         }
+diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt
+index bb082ed..489fec6 100644
+--- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt
++++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt
+@@ -5,8 +5,8 @@ import org.futo.voiceinput.shared.types.ModelDownloadable
+ import org.futo.voiceinput.shared.types.ModelLoader
+ 
+ val BUILTIN_ENGLISH_MODEL: ModelLoader = ModelBuiltInAsset(
+-    name = R.string.tiny_en_name,
+-    ggmlFile = "tiny_en_acft_q8_0.bin.not.tflite"
++    name = R.string.small_en_name,
++    ggmlFile = "small_en_acft_q8_0.bin"
+ )
+ 
+ val ENGLISH_MODELS: List<ModelLoader> = listOf(
+diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/PreviewWindow.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/PreviewWindow.kt
+new file mode 100644
+index 0000000..e521065
+--- /dev/null
++++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/PreviewWindow.kt
+@@ -0,0 +1,24 @@
++package org.futo.voiceinput.shared
++
++// One in-flight snapshot. Only the full recording is used for the final result.
++internal class PreviewWindow(private val rate: Int = 16000) {
++    private var start = 0
++    private var next = 2 * rate
++    private var prefix = ""
++
++    fun snapshot(samples: FloatArray, count: Int): FloatArray? {
++        if (count < next) return null
++        val end = minOf(count, start + 20 * rate)
++        next = end + 2 * rate
++        return samples.copyOfRange(start, end)
++    }
++
++    fun render(size: Int, text: String): String {
++        val draft = "$prefix ${text.trim()}".trim()
++        if (size == 20 * rate) {
++            start += size
++            prefix = draft
++        }
++        return draft
++    }
++}
+diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt
+index 5a092fd..3467f94 100644
+--- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt
++++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt
+@@ -8,15 +8,11 @@ import org.futo.voiceinput.shared.types.ModelLoader
+ class ModelManager(
+     val context: Context
+ ) {
+-    private val loadedModels: HashMap<Any, WhisperGGML> = hashMapOf()
++    private val loadedModels = java.util.concurrent.ConcurrentHashMap<Any, WhisperGGML>()
+ 
+     fun obtainModel(model: ModelLoader): WhisperGGML {
+         val key = model.key(context)
+-        if (!loadedModels.contains(key)) {
+-            loadedModels[key] = model.loadGGML(context)
+-        }
+-
+-        return loadedModels[key]!!
++        return loadedModels.computeIfAbsent(key) { model.loadGGML(context) }
+     }
+ 
+     fun cancelAll() {
+diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt
+index a0fc917..a12d95d 100644
+--- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt
++++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt
+@@ -52,7 +52,8 @@ class MultiModelRunner(
+         samples: FloatArray,
+         runConfiguration: MultiModelRunConfiguration,
+         decodingConfiguration: DecodingConfiguration,
+-        callback: ModelInferenceCallback
++        callback: ModelInferenceCallback,
++        mode: DecodingMode = DecodingMode.BeamSearch5
+     ): String = coroutineScope {
+         callback.updateStatus(InferenceState.LoadingModel)
+         val primaryModel = modelManager.obtainModel(runConfiguration.primaryModel)
+@@ -73,7 +74,7 @@ class MultiModelRunner(
+                 prompt = glossary,
+                 languages = allowedLanguages,
+                 bailLanguages = bailLanguages,
+-                decodingMode = DecodingMode.BeamSearch5,
++                decodingMode = mode,
+                 suppressNonSpeechTokens = decodingConfiguration.suppressSymbols,
+                 partialResultCallback = {
+                     callback.partialResult(it)
+@@ -91,7 +92,7 @@ class MultiModelRunner(
+                 prompt = glossary,
+                 languages = arrayOf(e.language),
+                 bailLanguages = arrayOf(),
+-                decodingMode = DecodingMode.BeamSearch5,
++                decodingMode = mode,
+                 suppressNonSpeechTokens = decodingConfiguration.suppressSymbols,
+                 partialResultCallback = {
+                     callback.partialResult(it)
+diff --git i/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/PreviewWindowTest.kt w/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/PreviewWindowTest.kt
+new file mode 100644
+index 0000000..0269404
+--- /dev/null
++++ w/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/PreviewWindowTest.kt
+@@ -0,0 +1,30 @@
++package org.futo.voiceinput.shared
++
++import org.junit.Assert.*
++import org.junit.Test
++
++class PreviewWindowTest {
++    @Test fun previewsReplaceDraftsWithoutChangingCapture() {
++        val window = PreviewWindow(rate = 1)
++        val audio = FloatArray(30) { it.toFloat() }
++        assertNull(window.snapshot(audio, 1))
++        val first = window.snapshot(audio, 2)!!
++        first[0] = 42f
++        assertEquals(0f, audio[0], 0f)
++        assertEquals("we", window.render(first.size, "we"))
++        assertNull(window.snapshot(audio, 3))
++        assertEquals("we test", window.render(window.snapshot(audio, 4)!!.size, "we test"))
++    }
++
++    @Test fun slowInferenceKeepsEverySampleAcrossWindows() {
++        val window = PreviewWindow(rate = 1)
++        val audio = FloatArray(45) { it.toFloat() }
++        val first = window.snapshot(audio, 38)!!
++        window.render(first.size, "first")
++        val second = window.snapshot(audio, 45)!!
++        window.render(second.size, "second")
++        val last = window.snapshot(audio, 45)!!
++        assertArrayEquals(audio, first + second + last, 0f)
++        assertEquals("first second last", window.render(last.size, "last"))
++    }
++}

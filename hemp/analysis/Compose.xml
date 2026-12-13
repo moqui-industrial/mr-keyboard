@@ -1,0 +1,6 @@
+<analysis>
+    <overlap activity="Compose#type">Reuse FUTO layouts, dictionaries, transformer and suggestion strip.</overlap>
+    <gap activity="Compose#type">Reduce unwanted replacements when the dictionary and transformer disagree.</gap>
+    <gap activity="Compose#speak">FUTO starts decoding after Stop. Silence can end capture early.</gap>
+    <gap activity="Compose#finish">Wait for the recorder to finish before reading its final buffer.</gap>
+</analysis>

@@ -1,0 +1,5 @@
+<screen-outline name="Mr. Keyboard">
+    <element activity="Compose#type">Keep the existing keys and suggestion strip.</element>
+    <element activity="Compose#speak">Open Mr. Voice from the microphone. Show draft text in the active field.</element>
+    <element activity="Compose#finish">Stop replaces the draft. Cancel restores the field. Back retains the draft.</element>
+</screen-outline>

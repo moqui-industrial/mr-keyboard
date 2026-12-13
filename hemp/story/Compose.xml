@@ -1,0 +1,5 @@
+<process-story name="Compose">
+    <activity id="type" actors="Writer"><action>types a message and reviews suggestions</action></activity>
+    <activity id="speak" actors="Writer"><action>dictates more text with pauses</action></activity>
+    <activity id="finish" actors="Writer"><action>finishes or cancels dictation</action></activity>
+</process-story>

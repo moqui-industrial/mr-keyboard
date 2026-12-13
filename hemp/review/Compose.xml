@@ -1,0 +1,5 @@
+<review story="Compose">
+    <activity ref="Compose#type" accepted="false">Compare corrections on the target phone.</activity>
+    <activity ref="Compose#speak" accepted="false">Check preview latency and microphone capture on the target phone.</activity>
+    <activity ref="Compose#finish" accepted="false">Check Stop and Cancel in real editors.</activity>
+</review>

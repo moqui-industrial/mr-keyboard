@@ -1,0 +1,5 @@
+<requirements>
+    <statement activity="Compose#type">Reduce typing errors without losing useful corrections.</statement>
+    <statement activity="Compose#speak">Show provisional text while the writer speaks. Keep recording through pauses.</statement>
+    <statement activity="Compose#finish">Transcribe the entire recording locally. Commit once or discard on cancel.</statement>
+</requirements>

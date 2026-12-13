@@ -1,0 +1,6 @@
+<test-scenario name="Compose">
+    <step activity="Compose#type">Compare unwanted replacements against FUTO on the same typed sentences, including valid names and typos.</step>
+    <step activity="Compose#speak">Dictate for 45 seconds. Pause for five seconds. Check for a draft before Stop.</step>
+    <step activity="Compose#finish">Say a unique final word and stop immediately. Compare omissions and duplicates against the reference transcript.</step>
+    <step activity="Compose#finish">Cancel during a preview. Verify that the field returns to its original text.</step>
+</test-scenario>

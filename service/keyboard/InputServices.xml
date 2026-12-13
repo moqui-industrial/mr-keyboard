@@ -1,0 +1,10 @@
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="check" noun="VoiceModel">
+        <description>Check the English model digest before packaging a keyboard build.</description>
+        <in-parameters><parameter name="sha256" required="true"/></in-parameters>
+        <out-parameters><parameter name="matches" type="Boolean"/></out-parameters>
+        <actions>
+            <set field="matches" from="sha256 === ec.factory.getConfValue('mr-keyboard@model-sha256')"/>
+        </actions>
+    </service>
+</services>
