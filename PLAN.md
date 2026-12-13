@@ -2,7 +2,7 @@
 
 ## 1. Requirements
 
-The writer likes the FUTO interface. The writer reports frequent typing errors. Count unwanted changes and missed corrections separately.
+The writer wants the FUTO engines with a Gboard-style Android interface. The writer reports frequent typing errors. Count unwanted changes and missed corrections separately.
 Dictation must show progress during speech and retain words across pauses and at Stop.
 The target phone is a Pixel 9a. Start with English. Confirm the language during review.
 Keep both input methods offline. Keep FUTO installed for comparison and rollback.
@@ -18,14 +18,17 @@ The following measures are proposed review criteria. The writer decides acceptan
 
 ## 2. Existing system
 
-Use the Android keyboard fork and its shared FUTO voice engine. Keep the layouts, gestures, dictionaries, model imports and controls.
+Use the Android keyboard fork and its shared FUTO voice engine. Keep the language layouts, gestures, dictionaries and model imports.
 Use one APK with a separate application ID. Mr. Voice opens from the keyboard microphone.
 A standalone system voice provider is outside this first build.
-Preserve payment features, notices and license terms. Keep the modified build private and noncommercial.
+Preserve payment features, notices and license terms. Distribute the modified build free of charge for noncommercial use.
 
 ## 3. User interface
 
-Use [the keyboard outline](hemp/outline/Keyboard.xml). Keep the suggestion strip and manual selection.
+Use [the keyboard outline](hemp/outline/Keyboard.xml). Use Material colors and separate the letter, modifier and action keys by shape.
+Show toolbar shortcuts when the suggestion strip is empty. Keep manual selection when candidates appear.
+Group preferences by task. Keep search, the typing test and voice options easy to reach.
+Show microphone level while listening. Separate Stop and Cancel.
 Show provisional text in the active editor while recording. Keep the mic controls available.
 Stop ends capture and replaces the draft with the final transcript.
 Cancel removes the draft. Test selections, changing fields and editors without composing support.

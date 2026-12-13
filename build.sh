@@ -16,7 +16,7 @@ fi
 digest=$(sed -n 's/.*model-sha256="\([^"]*\)".*/\1/p' MoquiConf.xml)
 printf '%s  %s\n' "$digest" "$model" | sha256sum --check
 cd android
-export VERSION_NAME=1.0.1 VERSION_CODE=2
+export VERSION_NAME=1.0.2 VERSION_CODE=3
 ./gradlew --max-workers 4 :voiceinput-shared:testDebugUnitTest assembleStableRelease
 
 apk=build/outputs/apk/stable/release/android-stable-release.apk
@@ -28,4 +28,4 @@ if grep -q 'android:testOnly' <<< "$manifest"; then
     echo "Refusing to package a test-only APK" >&2
     exit 1
 fi
-cp "$apk" ../Mr-Keyboard-arm64.apk
+cp --remove-destination "$apk" ../Mr-Keyboard-arm64.apk

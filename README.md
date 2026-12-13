@@ -1,14 +1,17 @@
 # Mr. Keyboard and Mr. Voice
 
-Personal Android fork of FUTO Keyboard with its integrated voice input. The two features share one APK.
+Mr. Keyboard and Mr. Voice share one Android app. They use the FUTO typing and speech engines.
 The app runs offline. The MR Moqui component supplies build defaults and a service to check the model digest.
 The phone does not need a server. Changing server settings does not change an installed APK.
 
 ## Install
 
-Install the ARM64 APK. Open Mr. Keyboard and follow setup to enable and select it.
+Install the ARM64 APK from [Releases](https://github.com/moqui/mr-keyboard/releases/latest) or add this repository in Obtainium.
+Open Mr. Keyboard. Enable it in Android settings, return to the app, then select it in the keyboard picker.
+Use the four-square button to expand the toolbar. Tap a suggestion to insert it.
+Open settings to search, change languages, adjust text correction or try the keyboard.
 Choose English. Tap the microphone and grant microphone access.
-Speak, pause as needed, then tap Stop. Cancel discards the draft. Back keeps it.
+Speak, pause as needed, then tap Stop Recording. Cancel discards the draft. Back keeps it.
 Drafts use Tiny English. Stop runs FUTO Small English ACFT Q8_0 over the full recording.
 A custom voice model overrides these defaults. Non-composing fields only show the final result.
 
