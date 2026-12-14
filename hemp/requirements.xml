@@ -1,5 +1,7 @@
 <requirements>
-    <statement activity="Compose#type">Reduce typing errors without losing useful corrections.</statement>
-    <statement activity="Compose#speak">Show provisional text while the writer speaks. Keep recording through pauses.</statement>
+    <statement activity="Compose#type">Match the layout and Enter key to the active field. Respect numeric flags and suppress automatic spaces in addresses.</statement>
+    <statement activity="Compose#speak">Format structured input for the current field. Block dictation on passwords and PINs.</statement>
+    <statement activity="Compose#type">Remember rejected corrections without blocking other suggestions for the same word.</statement>
+    <statement activity="Compose#speak">Process each frame once. Display words as the recognizer emits them. Keep recording through pauses.</statement>
     <statement activity="Compose#finish">Transcribe the entire recording locally. Commit once or discard on cancel.</statement>
 </requirements>

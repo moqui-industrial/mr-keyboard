@@ -1,5 +1,5 @@
 <process-outline name="Dictate">
-    <step activity="Compose#speak">Capture 16 kHz mono audio in memory. Decode previews separately from capture.</step>
-    <step activity="Compose#finish">Cancel preview inference. Drain capture and pad with silence. Decode all samples with beam search.</step>
+    <step activity="Compose#speak">Send each 16 kHz mono frame once to one streaming recognizer. Display each changed result immediately.</step>
+    <step activity="Compose#finish">Drain capture, flush the same stream with silence and commit once. Never replay the recording.</step>
     <step activity="Compose#finish">Keep audio and text on the device. The build checks SHA-256 locally. The optional keyboard.InputServices.check#VoiceModel service checks a supplied digest against the deployment setting.</step>
 </process-outline>

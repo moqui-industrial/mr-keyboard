@@ -3,5 +3,5 @@
     <element activity="Compose#type">Search settings by name or open a group. Try typing from the home screen.</element>
     <element activity="Compose#type">Use rounded keys, a tools button, shortcuts and a microphone. Replace shortcuts with suggestions during typing.</element>
     <element activity="Compose#speak">Open Mr. Voice from the microphone. Show microphone level and draft text in the active field.</element>
-    <element activity="Compose#finish">Stop replaces the draft. Cancel restores the field. Back retains the draft.</element>
+    <element activity="Compose#finish">Show live text above Stop. Stop finishes the last phrase. Cancel restores the field. Back retains the draft.</element>
 </screen-outline>

@@ -1,6 +1,8 @@
 <test-scenario name="Compose">
-    <step activity="Compose#type">Compare unwanted replacements against FUTO on the same typed sentences, including valid names and typos.</step>
-    <step activity="Compose#speak">Dictate for 45 seconds. Pause for five seconds. Check for a draft before Stop.</step>
+    <step activity="Compose#type">Switch between integer, decimal, signed, PIN, email, URL, phone, date, time and text fields. Check the keys and Enter action.</step>
+    <step activity="Compose#speak">Dictate an address and a phone number. Check the inserted characters. Check that a password field cannot start recording.</step>
+    <step activity="Compose#type">Compare unwanted replacements against FUTO on the same typed sentences, including valid names and typos. Undo one correction with Backspace. Repeat it after restarting. Check that another replacement remains available.</step>
+    <step activity="Compose#speak">Dictate for 45 seconds. Pause for five seconds. Check for a draft before Stop. Verify completed phrases never change. Repeat a sentence intentionally and verify it appears twice.</step>
     <step activity="Compose#finish">Say a unique final word and stop immediately. Compare omissions and duplicates against the reference transcript.</step>
     <step activity="Compose#finish">Cancel during a preview. Verify that the field returns to its original text.</step>
 </test-scenario>

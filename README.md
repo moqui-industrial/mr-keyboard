@@ -1,6 +1,6 @@
 # Mr. Keyboard and Mr. Voice
 
-Mr. Keyboard and Mr. Voice share one Android app. They use the FUTO typing and speech engines.
+Mr. Keyboard and Mr. Voice share one Android app. They use the FUTO keyboard core and a streaming English recognizer.
 The app runs offline. The MR Moqui component supplies build defaults and a service to check the model digest.
 The phone does not need a server. Changing server settings does not change an installed APK.
 
@@ -8,24 +8,46 @@ The phone does not need a server. Changing server settings does not change an in
 
 Install the ARM64 APK from [Releases](https://github.com/moqui/mr-keyboard/releases/latest) or add this repository in Obtainium.
 Open Mr. Keyboard. Enable it in Android settings, return to the app, then select it in the keyboard picker.
-Use the four-square button to expand the toolbar. Tap a suggestion to insert it.
+Use the four-square button to open the tools grid. Tap a suggestion to insert it.
 Open settings to search, change languages, adjust text correction or try the keyboard.
 Choose English. Tap the microphone and grant microphone access.
 Speak, pause as needed, then tap Stop Recording. Cancel discards the draft. Back keeps it.
-Drafts use Tiny English. Stop runs FUTO Small English ACFT Q8_0 over the full recording.
-A custom voice model overrides these defaults. Non-composing fields only show the final result.
+The microphone feeds one Nemotron Speech stream as you speak. Each change appears above Stop and in compatible editors.
+Stop drains the microphone and finishes that stream. It never replays the recording.
+Imported Whisper models process audio only at Stop. Remove an English override to use live dictation.
+
+Press Backspace immediately after a wrong automatic change. Personalization remembers up to 500 rejected pairs by language.
+
+## Field types
+
+The number pad follows Android’s signed and decimal flags. Email and URL fields suppress automatic spaces.
+For voice input, say “alex at example dot com”, “minus one point five”, or “twelve colon forty five”.
+Speak phone numbers digit by digit. Number, phone and date fields receive the formatted value at Stop.
+Password and PIN fields disable dictation. Apps must identify their fields correctly.
 
 ## Build and test
 
-Use Java 21, Android SDK 35, NDK 28.2.13676358, CMake 3.22.1 and Git LFS.
+Use Java 21, Android SDK 35, NDK 28.2.13676358, CMake 3.22.1, Git LFS, curl, unzip and tar with bzip2.
+Set ANDROID_HOME to the SDK directory.
 Run `./build.sh` from this directory. The script restores the pinned fork from `android.patch` on a fresh checkout.
-The script writes `Mr-Keyboard-arm64.apk`. Keep the local signing key for updates.
+The script writes `Mr-Keyboard-1.0.5-arm64.apk`. Keep the local signing key for updates.
 After editing the fork, mark new files with `git -C android add -N <path>`.
-Refresh the patch with `git -C android diff --binary HEAD > android.patch`. The Gradle build uses the local Android debug key unless release signing is configured.
+Refresh the patch with `git -C android diff --binary --ignore-submodules=dirty HEAD > android.patch`. Refresh layout edits with `git -C android/java/assets/layouts diff --binary HEAD > layouts.patch`.
+The Gradle build uses the local Android debug key unless release signing is configured.
 Run `./moq test mr-keyboard --nobuild --spec Input` from the framework root.
-The regression tests check the model digest and preview buffer. See `hemp/test/Compose.xml` for phone review.
+The regression tests check the model archive digest, field types and correction history. See `hemp/test/Compose.xml` for phone review.
+
+## FUTO updates
+
+Each build checks FUTO master. Use `CHECK_UPSTREAM=0 ./build.sh` for a local build without this check.
+Run `./upstream.sh` to list new commits and check patch compatibility without changing the source.
+Review the diff, dependencies, notices and license. Run `./upstream.sh <reviewed-sha>` with the full commit ID.
+Git stops for overlapping local edits. Resolve conflicts separately and refresh the patch before advancing the pin.
+Run `./build.sh` and repeat the typing and voice checks. The app never installs an upstream APK over this fork.
 
 ## Sources
 
-This modified fork retains the upstream payment features and notices. Keep it for personal, noncommercial use.
-See [FUTO's license](FUTO-LICENSE.md), [notices](FUTO-NOTICE) and the [voice model](https://dl.voiceinput.futo.org/VoiceInput/small_en_acft_q8_0.bin).
+This unofficial, modified FUTO Keyboard fork retains FUTO payment features and notices. Powered by FUTO Swipe. Free for noncommercial use.
+See [FUTO's license](FUTO-LICENSE.md), [notices](FUTO-NOTICE) and the [streaming voice runtime and models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models).
+
+See [voice attribution](Notice.txt) and the [NVIDIA Open Model License](NVIDIA-License.pdf).

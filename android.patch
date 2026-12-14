@@ -1,6 +1,6 @@
-diff --git i/.gitignore w/.gitignore
+diff --git c/.gitignore w/.gitignore
 index 0159a02..ca81862 100644
---- i/.gitignore
+--- c/.gitignore
 +++ w/.gitignore
 @@ -12,4 +12,5 @@ java/res/raw/mozc.data
  .cxx
@@ -10,23 +10,38 @@ index 0159a02..ca81862 100644
 \ No newline at end of file
 +atl/
 +/java/assets/small_en_acft_q8_0.bin
-diff --git i/README.md w/README.md
-index baf96c9..2e2218a 100644
---- i/README.md
+diff --git c/README.md w/README.md
+index baf96c9..af43cd7 100644
+--- c/README.md
 +++ w/README.md
 @@ -1,3 +1,7 @@
 +# Mr. Keyboard and Mr. Voice
 +
-+**Modified personal fork of FUTO Keyboard.** Changes include live dictation, a larger English model and stricter correction defaults. See LICENSE.md.
++**Modified unofficial fork of FUTO Keyboard.** Changes include live dictation, a streaming English model and stricter correction defaults. See LICENSE.md.
 +
  # FUTO Keyboard
  
  The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
-diff --git i/build.gradle w/build.gradle
-index b569e2d..2499d05 100644
---- i/build.gradle
+diff --git c/build.gradle w/build.gradle
+index b569e2d..80fd702 100644
+--- c/build.gradle
 +++ w/build.gradle
-@@ -201,7 +201,11 @@ android {
+@@ -84,12 +84,14 @@ final def translationsWithoutEngValues = { final String path ->
+     tasks.register("prepareResFilter${taskNameSuffix}", Copy) {
+         from(sourceDir) {
+             include 'values-*/**'
++            exclude '**/strings-appname.xml'
+ 
+             filter { String line ->
+                 def matcher = line =~ /<string name="([^"]+)"[^>]*>(.+)<\/string>/
+ 
+                 if (matcher.find()) {
+                     var stringName = matcher.group(1)
++                    if (stringName in ['setup_welcome_text', 'setup_active_input_method']) return null
+                     var content = matcher.group(2)
+ 
+                     content = content
+@@ -201,7 +203,11 @@ android {
          versionName getVersionName()
          versionCode getVersionCode()
  
@@ -39,7 +54,7 @@ index b569e2d..2499d05 100644
          testApplicationId 'org.futo.inputmethod.latin.tests'
          testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
          vectorDrawables.useSupportLibrary = false
-@@ -213,12 +217,6 @@ android {
+@@ -213,12 +219,6 @@ android {
          }
      }
  
@@ -52,7 +67,15 @@ index b569e2d..2499d05 100644
      final def keystorePropertiesFile = rootProject.file("keystore.properties")
      def releaseSigning = signingConfigs.debug
      if (keystorePropertiesFile.exists()) {
-@@ -288,7 +286,7 @@ android {
+@@ -270,6 +270,7 @@ android {
+                 it.buildConfigField "String", "ACRA_PASSWORD", "\"\""
+             }
+ 
++
+             //it.buildConfigField "String", "FUTOPAY_URL", "\"https://pay.futo.org/api/PaymentPortal?product=voiceinput&success=futo-keyboard%3a%2f%2flicense%2factivate\""
+             it.buildConfigField "String", "FUTOPAY_URL", "\"https://pay2.futo.org/checkout/polar/futo-keyboard/futo-keyboard-voiceinput/checkout-ready?success=redirect-to-organization-page\""
+             it.buildConfigField "String", "FUTOPAY_PRICE", "\"~\$6.99\""
+@@ -288,7 +289,7 @@ android {
              versionNameSuffix "-unstable"
  
              buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
@@ -61,7 +84,7 @@ index b569e2d..2499d05 100644
              buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
              buildConfigField "String", "BRANCH", "\"${getBranch()}\""
              getIsDefault().set(true)
-@@ -299,7 +297,7 @@ android {
+@@ -299,7 +300,7 @@ android {
          stable {
              dimension "buildType"
              buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
@@ -70,16 +93,34 @@ index b569e2d..2499d05 100644
              buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
              buildConfigField "String", "BRANCH", "\"${getBranch()}\""
  
-@@ -368,7 +366,7 @@ android {
+@@ -336,7 +337,7 @@ android {
+             ]
+             java.srcDirs = ['common/src', 'java/src']
+             manifest.srcFile 'java/AndroidManifest.xml'
+-            assets.srcDirs = ['java/assets']
++            assets.srcDirs = ['java/assets', 'build/stream/assets']
+         }
+ 
+         playstore {
+@@ -368,7 +369,8 @@ android {
      }
  
      aaptOptions {
 -        noCompress 'dict'
-+        noCompress 'dict', 'bin'
++        noCompress 'dict', 'bin', 'onnx'
++        ignoreAssetsPattern 'small_en_acft_q8_0.bin'
      }
  
      packagingOptions {
-diff --git i/java/res/drawable-xxxhdpi/mr_keycap.webp w/java/res/drawable-xxxhdpi/mr_keycap.webp
+@@ -402,6 +404,7 @@ android {
+ }
+ 
+ dependencies {
++    implementation files('build/stream/sherpa.aar')
+     implementation 'androidx.core:core-ktx:1.13.1'
+     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
+     implementation 'androidx.lifecycle:lifecycle-runtime:2.8.4'
+diff --git c/java/res/drawable-xxxhdpi/mr_keycap.webp w/java/res/drawable-xxxhdpi/mr_keycap.webp
 new file mode 100644
 index 0000000000000000000000000000000000000000..db6ffe56364faf417e32ba3b4a2ccde07232d50c
 GIT binary patch
@@ -309,9 +350,9 @@ CIHPF*
 literal 0
 HcmV?d00001
 
-diff --git i/java/res/drawable/ic_launcher_foreground.xml w/java/res/drawable/ic_launcher_foreground.xml
+diff --git c/java/res/drawable/ic_launcher_foreground.xml w/java/res/drawable/ic_launcher_foreground.xml
 index ff7b15d..facd6cc 100644
---- i/java/res/drawable/ic_launcher_foreground.xml
+--- c/java/res/drawable/ic_launcher_foreground.xml
 +++ w/java/res/drawable/ic_launcher_foreground.xml
 @@ -1,52 +1,9 @@
  <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -372,7 +413,7 @@ index ff7b15d..facd6cc 100644
      </group>
 -  </group>
  </vector>
-diff --git i/java/res/drawable/mr_tools.xml w/java/res/drawable/mr_tools.xml
+diff --git c/java/res/drawable/mr_tools.xml w/java/res/drawable/mr_tools.xml
 new file mode 100644
 index 0000000..6d8efd5
 --- /dev/null
@@ -382,9 +423,9 @@ index 0000000..6d8efd5
 +    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
 +    <path android:fillColor="#FFFFFFFF" android:pathData="M4,3h6v7h-7v-6Q3,3 4,3Z M14,3h6Q21,3 21,4v6h-7Z M3,14h7v7h-6Q3,21 3,20Z M14,14h7v6Q21,21 20,21h-6Z"/>
 +</vector>
-diff --git i/java/res/mipmap-anydpi-v26/ic_launcher.xml w/java/res/mipmap-anydpi-v26/ic_launcher.xml
+diff --git c/java/res/mipmap-anydpi-v26/ic_launcher.xml w/java/res/mipmap-anydpi-v26/ic_launcher.xml
 index ef49c99..0ee4202 100644
---- i/java/res/mipmap-anydpi-v26/ic_launcher.xml
+--- c/java/res/mipmap-anydpi-v26/ic_launcher.xml
 +++ w/java/res/mipmap-anydpi-v26/ic_launcher.xml
 @@ -1,6 +1,6 @@
  <?xml version="1.0" encoding="utf-8"?>
@@ -395,9 +436,9 @@ index ef49c99..0ee4202 100644
      <monochrome android:drawable="@drawable/ic_launcher_foreground"/>
  </adaptive-icon>
 \ No newline at end of file
-diff --git i/java/res/mipmap-anydpi-v26/ic_launcher_round.xml w/java/res/mipmap-anydpi-v26/ic_launcher_round.xml
+diff --git c/java/res/mipmap-anydpi-v26/ic_launcher_round.xml w/java/res/mipmap-anydpi-v26/ic_launcher_round.xml
 index ef49c99..0ee4202 100644
---- i/java/res/mipmap-anydpi-v26/ic_launcher_round.xml
+--- c/java/res/mipmap-anydpi-v26/ic_launcher_round.xml
 +++ w/java/res/mipmap-anydpi-v26/ic_launcher_round.xml
 @@ -1,6 +1,6 @@
  <?xml version="1.0" encoding="utf-8"?>
@@ -408,7 +449,7 @@ index ef49c99..0ee4202 100644
      <monochrome android:drawable="@drawable/ic_launcher_foreground"/>
  </adaptive-icon>
 \ No newline at end of file
-diff --git i/java/res/mipmap-hdpi/ic_launcher.png w/java/res/mipmap-hdpi/ic_launcher.png
+diff --git c/java/res/mipmap-hdpi/ic_launcher.png w/java/res/mipmap-hdpi/ic_launcher.png
 index 08f32206d84a4a24ceace410ac49264400a20146..7e32be0d262838279701d5b14b46c49d4159047e 100644
 GIT binary patch
 literal 6009
@@ -579,7 +620,7 @@ z*<A<TTgsX)5W5l*b$d6P=<E!MviF8J3{6r#Bz@Rcw1DkO(Cmk`bGzJ6&j`I1x;`#8
 zd~K9(?A29U*GR2k+`3@d_Jn}jVhd)b&B{y@{ig4*(Eatn^B#c=3=9mOu6{1-oD!M<
 D#@g$v
 
-diff --git i/java/res/mipmap-hdpi/ic_launcher_round.png w/java/res/mipmap-hdpi/ic_launcher_round.png
+diff --git c/java/res/mipmap-hdpi/ic_launcher_round.png w/java/res/mipmap-hdpi/ic_launcher_round.png
 index 7939c5c5b38d92d5689cfe4a0f81cefc79987096..7e32be0d262838279701d5b14b46c49d4159047e 100644
 GIT binary patch
 literal 6009
@@ -787,7 +828,7 @@ z^oMutcQu>+(Byj2wy|RokDI!R3jd2)Q>-Koq;I*Hz4QU&`aA5kZ+)hPY<bkN<!DfO
 zu`tihId^lfsNCJPRJuUy@VTa$j|HC0HToc#yCW@e&zinOV^)9JTfM=rl)vq`t&l1u
 sW0_#~U;^KP^eqpgb{s#T>-L|yV*2i)i25&T3=9kmp00i_>zopr0PV7!-v9sr
 
-diff --git i/java/res/mipmap-mdpi/ic_launcher.png w/java/res/mipmap-mdpi/ic_launcher.png
+diff --git c/java/res/mipmap-mdpi/ic_launcher.png w/java/res/mipmap-mdpi/ic_launcher.png
 index 8d8cbadf7dc16c8c6b7710c7c6fbe10f95ae2bf3..b56cffc0e288e9c258c4b619ba9c50747019ad5c 100644
 GIT binary patch
 literal 3463
@@ -896,7 +937,7 @@ z$i`dqE?vn8F|f?}u_93KT8Xet_i^jWl`4L5x|2NP&i>I-Gx_eqd+po1c)smhTz)U`
 zmh)g>VmFv;aHy!{!R6#Nhumjz?l51S$d`5T%9Z?&dzp?u<eA2Eeum@<#;t#zKVm&3
 o*6s9hN#w@{R%?}J$A65!f|y?3l4Re@z`(%Z>FVdQ&MBb@0I6E*YXATM
 
-diff --git i/java/res/mipmap-mdpi/ic_launcher_round.png w/java/res/mipmap-mdpi/ic_launcher_round.png
+diff --git c/java/res/mipmap-mdpi/ic_launcher_round.png w/java/res/mipmap-mdpi/ic_launcher_round.png
 index a0275a731fa0f4504b877523420d78d04ff92842..b56cffc0e288e9c258c4b619ba9c50747019ad5c 100644
 GIT binary patch
 literal 3463
@@ -1029,7 +1070,7 @@ zQnpM=ZTs=?(X*{-pAIq|{gKA+9K;fH@#4jI(+qRH^Ez|G*+4mIa;5{f+{?AAI(e^e
 z*9hs-IkHw{_o;Ue{>#^?G1s1PZFZ}goOC$f;@p333CG`ho7zGX85kHCJYD@<);T3K
 F0RUz6KhppJ
 
-diff --git i/java/res/mipmap-xhdpi/ic_launcher.png w/java/res/mipmap-xhdpi/ic_launcher.png
+diff --git c/java/res/mipmap-xhdpi/ic_launcher.png w/java/res/mipmap-xhdpi/ic_launcher.png
 index 3f9fcc38a0897e1fb5640b8a8af85f1c44bbf5a9..c45092218023eff282987be7467ab2ca8affac9e 100644
 GIT binary patch
 literal 9274
@@ -1280,7 +1321,7 @@ zZ1r&WjmVv2n)Pbc%yn&&7ti}F6KnjEsXV8yf60-65Bt^}<H-_uxrQ^VS?cP`r@5w5
 zAxB+zvMv?<n~`f|%D;%kJg8}ose^8WZ-DgO{u*6pp)>i0=M*!O*-RaD<vbtm1UDzm
 f^X^Es{grpx{?d=%w7-Lafq}u()z4*}Q$iB}q!w2)
 
-diff --git i/java/res/mipmap-xhdpi/ic_launcher_round.png w/java/res/mipmap-xhdpi/ic_launcher_round.png
+diff --git c/java/res/mipmap-xhdpi/ic_launcher_round.png w/java/res/mipmap-xhdpi/ic_launcher_round.png
 index d215dad5532bb56c46db4be1e0038f46827012db..c45092218023eff282987be7467ab2ca8affac9e 100644
 GIT binary patch
 literal 9274
@@ -1588,7 +1629,7 @@ zzdu{ZrOeXjc;e7y?q;SPU$h$jFXl5@P`Y88PJOz*d-86HJ&Mem6gK-x+eJ*YW~tV-
 zXl;J@;dyf5WrexNvn4_qj}-iQD087fEcb$#%`ILz*T#!2!3-@t3~p1MYxG{Y>`sgQ
 a$9t);B2mkwWf=nl1B0ilpUXO@geCxCv9Is|
 
-diff --git i/java/res/mipmap-xxhdpi/ic_launcher.png w/java/res/mipmap-xxhdpi/ic_launcher.png
+diff --git c/java/res/mipmap-xxhdpi/ic_launcher.png w/java/res/mipmap-xxhdpi/ic_launcher.png
 index 3cc404504f7596e5437920e79d175e8a0dff3e32..e0e789376d20ad92d6bc7ac02c6fcd9534e9c569 100644
 GIT binary patch
 literal 16613
@@ -2010,7 +2051,7 @@ zNzS5X8O3lr@&2q;9Uqk5`88`=l$?>0_Bnrp!#Ke9q3xC5eKHE-Cr-w)1@}$R-Y?Lf
 z#o;0<WR+5}E-6dqVA3_ID~fx%s_su@e!^twm>2T!M{mWJWo&JJk`5bM-Uohuxc$(^
 m^sECd`HITu;BxAJ_QiQWHRgQ!W68k4z~JfX=d#Wzp$PyJ%#ykQ
 
-diff --git i/java/res/mipmap-xxhdpi/ic_launcher_round.png w/java/res/mipmap-xxhdpi/ic_launcher_round.png
+diff --git c/java/res/mipmap-xxhdpi/ic_launcher_round.png w/java/res/mipmap-xxhdpi/ic_launcher_round.png
 index e6e227e8ba8d9404a1a0e26b738f7fd8b3a11bb6..e0e789376d20ad92d6bc7ac02c6fcd9534e9c569 100644
 GIT binary patch
 literal 16613
@@ -2525,7 +2566,7 @@ z=B|)Fe_-<m9~<f13!azzC(ZJiA*EpABW&O&*x~HMI*Z}kWCbx3mStib@@%?W*iI~9
 z`_~56?k2!my3p@RFT@#Z=glj*^yTmpwJEbgnj$Xn2v}@kY2kOs{=)Xr_R}JsQ(TKy
 xoLnTF)}XE!GczWufhX(4{negE87Dv4r({%$NIjNlVqjok@O1TaS?83{1OVq$6hi<2
 
-diff --git i/java/res/mipmap-xxxhdpi/ic_launcher.png w/java/res/mipmap-xxxhdpi/ic_launcher.png
+diff --git c/java/res/mipmap-xxxhdpi/ic_launcher.png w/java/res/mipmap-xxxhdpi/ic_launcher.png
 index 1f6a82573e6c89f38a188d6ec7306bd9e302389c..7dcee1c189a3870bcd805f568645aedd98842516 100644
 GIT binary patch
 literal 25710
@@ -3160,7 +3201,7 @@ zzUDO?lX%bjqv_nSwY-O;B5tHK9h=-N|N6cR!suCdL+xW0FkZ7}l4@J1V<NQOyunTQ
 zed52r3t2OmZf%JBID7ApwTY%poKoH$p~CEQKPb1}jChobcbM|z@p=X;?wk(?owQvU
 Q7#J8lUHx3vIVCg!0G$a`W&i*H
 
-diff --git i/java/res/mipmap-xxxhdpi/ic_launcher_round.png w/java/res/mipmap-xxxhdpi/ic_launcher_round.png
+diff --git c/java/res/mipmap-xxxhdpi/ic_launcher_round.png w/java/res/mipmap-xxxhdpi/ic_launcher_round.png
 index c533c4fb922c897f487efe6185a987d361777f43..7dcee1c189a3870bcd805f568645aedd98842516 100644
 GIT binary patch
 literal 25710
@@ -3932,9 +3973,9 @@ z?1VrKcDLjSAsU=+8HUYEntsGikQPwhbwd2ThwHbHmhdIvK?0sjMK&dIJQZL_WOaBD
 za>0JFzxJoeo$F4lJ0h}3J<;mv1jQ3`x~>>KsS$nnS>-=}-{;?lN;gR^V_;xl@O1Ta
 JS?83{1OP&;Gk5?1
 
-diff --git i/java/res/values/strings-appname.xml w/java/res/values/strings-appname.xml
+diff --git c/java/res/values/strings-appname.xml w/java/res/values/strings-appname.xml
 index 1134427..e26aa5b 100644
---- i/java/res/values/strings-appname.xml
+--- c/java/res/values/strings-appname.xml
 +++ w/java/res/values/strings-appname.xml
 @@ -1,14 +1,14 @@
  <?xml version="1.0" encoding="utf-8"?>
@@ -3956,11 +3997,18 @@ index 1134427..e26aa5b 100644
 +    <string name="android_spell_checker_settings">Mr. Spell Checker Settings</string>
  </resources>
 \ No newline at end of file
-diff --git i/java/res/values/strings-uix.xml w/java/res/values/strings-uix.xml
-index a515d65..acfc61b 100644
---- i/java/res/values/strings-uix.xml
+diff --git c/java/res/values/strings-uix.xml w/java/res/values/strings-uix.xml
+index a515d65..6460802 100644
+--- c/java/res/values/strings-uix.xml
 +++ w/java/res/values/strings-uix.xml
-@@ -10,7 +10,7 @@
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="mr_invalid_field_voice">This field could not accept the dictation. Try speaking each digit.</string>
+     <!-- Keyboard actions -->
+     <string name="action_theme_switcher_title">Theme Switcher</string>
+     <string name="action_select_all_title">Select All</string>
+@@ -10,7 +11,7 @@
      <string name="action_redo_title">Redo</string>
      <string name="action_text_editor_title">Text Editor</string>
      <string name="action_debug_title">Debug Info</string>
@@ -3969,7 +4017,7 @@ index a515d65..acfc61b 100644
      <string name="action_bug_viewer_title">Bug Viewer</string>
      <!-- These move the text cursor up, down, left, right -->
      <string name="action_cursor_up_title">Arrow Up</string>
-@@ -45,7 +45,7 @@
+@@ -45,7 +46,7 @@
      <string name="action_emoji_search_for_emojis">Search</string>
  
      <!-- For voice input action -->
@@ -3978,7 +4026,33 @@ index a515d65..acfc61b 100644
      <!-- Same as the one above but it uses the device's default system voice input instead of the built-in -->
      <string name="action_system_voice_input_title">Voice Input (System)</string>
      <string name="action_voice_input_no_model_for_language_x_installed">No voice input model installed for <xliff:g name="language" example="español">%s</xliff:g>, tap to check options?</string>
-@@ -282,14 +282,14 @@
+@@ -142,11 +143,11 @@
+     <string name="action_fonttyper_finish">Finish</string>
+ 
+     <!-- Keyboard action kinds -->
+-    <string name="action_kind_action_key">Action Key</string>
+-    <string name="action_kind_pinned_key">Pinned Action(s)</string>
+-    <string name="action_kind_favorites">Favorite Actions</string>
+-    <string name="action_kind_more">More Actions</string>
+-    <string name="action_kind_disabled">Hidden Actions</string>
++    <string name="action_kind_action_key">Shortcut key</string>
++    <string name="action_kind_pinned_key">Pinned tools</string>
++    <string name="action_kind_favorites">Favorites</string>
++    <string name="action_kind_more">More tools</string>
++    <string name="action_kind_disabled">Hidden tools</string>
+ 
+     <!-- Keyboard themes -->
+     <string name="theme_default_dark">Dark Mode</string>
+@@ -197,7 +198,7 @@
+ 
+     <!-- Talkback descriptions (screen readers) -->
+     <!-- Expands the action bar above the keyboard -->
+-    <string name="keyboard_actionbar_expand_actions_talkback">Open Action Bar</string>
++    <string name="keyboard_actionbar_expand_actions_talkback">Open tools</string>
+     <!-- Collapses the action bar (same element as above, but when action bar is open) -->
+     <string name="keyboard_actionbar_collapse_actions_talkback">Close Action Bar</string>
+     <!-- Dismisses/closes an important notice (usually the update check notice) -->
+@@ -282,14 +283,14 @@
      <string name="settings_tip">Tip</string>
      <string name="settings_unknown_error_title">Unknown Error</string>
      <string name="settings_unknown_error_subtitle">An unknown error has occurred.</string>
@@ -3996,7 +4070,7 @@ index a515d65..acfc61b 100644
      <!-- When a setting exists but is hidden due to another option being disabled (or enabled), the search
           will display the option title with this subtitle. Tapping will visit the menu where the setting
           lives, and usually the user can figure out what option to toggle to show the option. For example,
-@@ -303,7 +303,7 @@
+@@ -303,7 +304,7 @@
      <string name="setting_section_expanded">Expanded</string>
  
      <!-- When adding a new language -->
@@ -4005,7 +4079,7 @@ index a515d65..acfc61b 100644
      <string name="language_settings_add_language_button">Add language</string>
      <string name="language_settings_select_language">Select language to add</string>
      <string name="language_settings_search">Search</string>
-@@ -366,7 +366,7 @@
+@@ -366,7 +367,7 @@
      <string name="resource_importer_select_language">Select the language to import for:</string>
      <string name="resource_importer_warning_language_missing">This file appears to be intended for a language (%1$s) which is not enabled in settings</string>
      <string name="resource_importer_warning_cfg_backup_is_destructive2">Are you sure you want to import this configuration backup? This will replace all of your settings, personal dictionary (system-wide), learned dictionary words, any imported resources, and more. If you’re unsure, make another backup before this.</string>
@@ -4014,7 +4088,7 @@ index a515d65..acfc61b 100644
  
      <string name="settings_export_configuration_title">Settings Backup</string>
      <string name="settings_export_configuration">Export configuration</string>
-@@ -387,7 +387,7 @@
+@@ -387,7 +388,7 @@
      <string name="action_editor_add_next_action">Add next</string>
  
      <!-- Action settings -->
@@ -4023,7 +4097,7 @@ index a515d65..acfc61b 100644
      <string name="action_settings_quick_options_title">Quick Options</string>
      <string name="action_settings_quick_option_enable_action_key">Enable action key</string>
      <string name="action_settings_quick_option_enable_action_key_subtitle_no_assignment">Show a key to the left of spacebar to quickly access an action. Enabling this will place an emoji key, but it can be customized in “Edit Actions“</string>
-@@ -503,7 +503,7 @@
+@@ -503,7 +504,7 @@
      <string name="keyboard_settings_hide_when_hardware_keyboard_is_connected">Hide when USB keyboard is detected</string>
  
      <!-- misc titles -->
@@ -4032,7 +4106,7 @@ index a515d65..acfc61b 100644
  
      <!-- Theme, as in visual style -->
      <string name="theme_settings_title">Theme</string>
-@@ -568,12 +568,12 @@
+@@ -568,12 +569,12 @@
      <string name="swipe_settings_use_old_swipe_subtitle">The legacy algorithm is very inaccurate and not recommended. If you have to use this, please tell us why at keyboard@futo.org. This option will be removed in the future.</string>
  
      <!-- Voice input settings menu -->
@@ -4047,7 +4121,7 @@ index a515d65..acfc61b 100644
      <string name="voice_input_settings_backend_system_external_warning">Note: the %s app will record your speech and may send it to online servers, it is not covered by our privacy policy.</string>
      <string name="voice_input_settings_backend_system_confirm">Switch voice input engine to %s?</string>
      <string name="voice_input_settings_backend_system_confirm_yes">Switch</string>
-@@ -598,12 +598,12 @@
+@@ -598,17 +599,17 @@
      <string name="voice_input_settings_autostop_vad">Auto-stop on silence</string>
      <string name="voice_input_settings_autostop_vad_subtitle">Automatically stop when silence is detected. You may need to manually stop regardless if there\'s too much background noise.</string>
      <string name="voice_input_settings_animate_bubble">Animations</string>
@@ -4058,11 +4132,19 @@ index a515d65..acfc61b 100644
  
      <!-- Prediction menu -->
 -    <string name="prediction_settings_title">Text Prediction</string>
+-    <string name="prediction_settings_transformer">Transformer LM</string>
 +    <string name="prediction_settings_title">Text correction</string>
-     <string name="prediction_settings_transformer">Transformer LM</string>
++    <string name="prediction_settings_transformer">Contextual suggestions</string>
      <string name="prediction_settings_transformer_finetuning">Transformer fine-tuning</string>
      <string name="prediction_settings_transformer_finetuning_subtitle">May kill your battery if enabled! This feature is pending more work</string>
-@@ -636,20 +636,20 @@
+-    <string name="prediction_settings_transformer_models">Transformer Models</string>
+-    <string name="prediction_settings_transformer_alpha_notice">Note: Transformer LM is in alpha state</string>
++    <string name="prediction_settings_transformer_models">Language models</string>
++    <string name="prediction_settings_transformer_alpha_notice">Contextual suggestions are experimental.</string>
+     <!-- When translating this, you can point out the local language specifically, e.g. for Portuguese, "... This has no effect for typing in Portuguese and other languages" -->
+     <string name="prediction_settings_transformer_english_notice">These settings are experimental and only relevant for English. These settings have no effect for other languages.</string>
+     <string name="prediction_settings_smart_keyhit_detection">Smart key-hit detection</string>
+@@ -636,20 +637,20 @@
      <string name="help_menu_futo_chat">FUTO Chat (Zulip)</string>
      <string name="help_menu_futo_chat_subtitle">Wanna talk but don\'t like Discord? Chat here</string>
      <string name="help_menu_github">Public issue tracker (GitHub)</string>
@@ -4090,7 +4172,27 @@ index a515d65..acfc61b 100644
  
      <!-- Credits menu -->
      <string name="credits_menu_title">Credits</string>
-@@ -712,4 +712,14 @@ Default is %1$s</string>
+@@ -686,15 +687,15 @@
+     <string name="japanese_settings_toggle_halfwidth_space_subtitle">Always use half-width space</string>
+ 
+     <!-- Advanced parameters, these are only really relevant for English -->
+-    <string name="prediction_settings_transformer_advanced_params">Advanced Parameters</string>
++    <string name="prediction_settings_transformer_advanced_params">Correction strength</string>
+     <string name="prediction_settings_transformer_advanced_params_experimental_notice">Options below are experimental and may be removed or changed in the future as internal workings of the app change. Changing these values may have an adverse impact on your experience.
+ 
+ Note: These only affect English</string>
+-    <string name="prediction_settings_transformer_advanced_params_transformer_lm_strength">Transformer LM strength</string>
++    <string name="prediction_settings_transformer_advanced_params_transformer_lm_strength">Context weight</string>
+     <string name="prediction_settings_transformer_advanced_params_transformer_lm_strength_subtitle">Lower value will make autocorrect behave more similarly to standard AOSP keyboard, while higher value will make it more dependent on the neural network
+ Default is %1$s</string>
+-    <string name="prediction_settings_transformer_advanced_params_transformer_lm_strength_always_transformer">always Transformer LM</string>
+-    <string name="prediction_settings_transformer_advanced_params_transformer_lm_strength_always_binarydictionary">always BinaryDictionary</string>
++    <string name="prediction_settings_transformer_advanced_params_transformer_lm_strength_always_transformer">Use context only</string>
++    <string name="prediction_settings_transformer_advanced_params_transformer_lm_strength_always_binarydictionary">Use dictionary only</string>
+     <string name="prediction_settings_transformer_advanced_params_autocorrect_threshold">Autocorrect Threshold</string>
+     <string name="prediction_settings_transformer_advanced_params_autocorrect_threshold_subtitle">A lower threshold will autocorrect more often (and miscorrect more often), while a higher threshold will autocorrect less often (and miscorrect less often).
+ Default is %1$s</string>
+@@ -712,4 +713,14 @@ Default is %1$s</string>
      <string name="personal_dictionary_delete_additional_file">Delete extra dictionary file?</string>
      <!-- %1$s will be replaced with the custom dictionary name -->
      <string name="personal_dictionary_delete_additional_file_text">%1$s will be deleted</string>
@@ -4105,9 +4207,9 @@ index a515d65..acfc61b 100644
 +    <string name="mr_engine_docs">FUTO engine documentation</string>
 +    <string name="mr_activated">Mr. Keyboard is active</string>
  </resources>
-diff --git i/java/res/xml/method.xml w/java/res/xml/method.xml
+diff --git c/java/res/xml/method.xml w/java/res/xml/method.xml
 index d112e27..16d1304 100644
---- i/java/res/xml/method.xml
+--- c/java/res/xml/method.xml
 +++ w/java/res/xml/method.xml
 @@ -6,7 +6,7 @@
      android:supportsSwitchingToNextInputMethod="true"
@@ -4118,10 +4220,20 @@ index d112e27..16d1304 100644
          android:label="@string/english_ime_name"
          android:imeSubtypeMode="keyboard"
          android:isAsciiCapable="true"
-diff --git i/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt w/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt
-index 5906d48..e4400bd 100644
---- i/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt
+diff --git c/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt w/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt
+index 5906d48..90ddfbe 100644
+--- c/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt
 +++ w/java/src/org/futo/inputmethod/engine/general/ActionInputTransactionIME.kt
+@@ -16,8 +16,8 @@ import org.futo.inputmethod.latin.uix.utils.TextContext
+ import org.futo.inputmethod.v2keyboard.KeyboardLayoutSetV2
+ 
+ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInputTransaction {
++    override val inputType = helper.getCurrentEditorInfo()?.inputType ?: 0
+     val useComposingMode = run {
+-        val inputType = helper.getCurrentEditorInfo()?.inputType ?: 0
+         val inputClass = inputType and EditorInfo.TYPE_MASK_CLASS
+         inputClass == EditorInfo.TYPE_CLASS_TEXT
+     }
 @@ -78,6 +78,7 @@ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInp
  
      private var isFinished = false
@@ -4154,11 +4266,170 @@ index 5906d48..e4400bd 100644
      }
  
      fun ensureFinished() {
-diff --git i/java/src/org/futo/inputmethod/latin/uix/Action.kt w/java/src/org/futo/inputmethod/latin/uix/Action.kt
-index 1572fa8..4915a88 100644
---- i/java/src/org/futo/inputmethod/latin/uix/Action.kt
+diff --git c/java/src/org/futo/inputmethod/engine/general/GeneralIME.kt w/java/src/org/futo/inputmethod/engine/general/GeneralIME.kt
+index 1df934a..c41f643 100644
+--- c/java/src/org/futo/inputmethod/engine/general/GeneralIME.kt
++++ w/java/src/org/futo/inputmethod/engine/general/GeneralIME.kt
+@@ -749,6 +749,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
+     }
+ 
+     override fun clearUserHistoryDictionaries() {
++        inputLogic.clearRejectedCorrections()
+         dictionaryFacilitator.clearUserHistoryDictionary(context)
+         resetDictionaryFacilitator(force = true)
+     }
+diff --git c/java/src/org/futo/inputmethod/latin/InputAttributes.java w/java/src/org/futo/inputmethod/latin/InputAttributes.java
+index 83bd4d4..1e3a882 100644
+--- c/java/src/org/futo/inputmethod/latin/InputAttributes.java
++++ w/java/src/org/futo/inputmethod/latin/InputAttributes.java
+@@ -102,12 +102,12 @@ public final class InputAttributes {
+                         + " imeOptions=0x%08x", inputType, editorInfo.imeOptions));
+             }
+             mShouldShowSuggestions = false;
+-            mInputTypeNoAutoCorrect = false;
++            mInputTypeNoAutoCorrect = true;
+             mApplicationSpecifiedCompletionOn = false;
+             mShouldInsertSpacesAutomatically = false;
+             mDisableGestureFloatingPreviewText = false;
+             mIsGeneralTextInput = false;
+-            mNoLearning = false;
++            mNoLearning = true;
+             mIsEmailField = false;
+             mSendKeyEventsMode = true;
+             mIsWebField = false;
+@@ -201,10 +201,14 @@ public final class InputAttributes {
+     }
+ 
+     public boolean isSameInputType(final EditorInfo editorInfo) {
+-        return editorInfo.inputType == mInputType;
++        return editorInfo.inputType == mInputType && mEditorInfo != null
++                && editorInfo.imeOptions == mEditorInfo.imeOptions
++                && editorInfo.actionId == mEditorInfo.actionId
++                && Objects.equals(editorInfo.actionLabel, mEditorInfo.actionLabel)
++                && Objects.equals(editorInfo.privateImeOptions, mEditorInfo.privateImeOptions);
+     }
+ 
+-    private boolean hasNoMicrophoneKeyOption() {
++    public boolean hasNoMicrophoneKeyOption() {
+         @SuppressWarnings("deprecation")
+         final boolean deprecatedNoMicrophone = InputAttributes.inPrivateImeOptions(
+                 null, NO_MICROPHONE_COMPAT, mEditorInfo);
+diff --git c/java/src/org/futo/inputmethod/latin/inputlogic/CorrectionHistory.java w/java/src/org/futo/inputmethod/latin/inputlogic/CorrectionHistory.java
+new file mode 100644
+index 0000000..bad4876
+--- /dev/null
++++ w/java/src/org/futo/inputmethod/latin/inputlogic/CorrectionHistory.java
+@@ -0,0 +1,23 @@
++package org.futo.inputmethod.latin.inputlogic;
++
++import java.math.BigInteger;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.security.NoSuchAlgorithmException;
++import java.util.Locale;
++
++final class CorrectionHistory {
++    // Remember a rejected pair without keeping the words as preference keys.
++    static String key(Locale locale, String typed, String replacement) {
++        if (typed == null || typed.isEmpty() || replacement == null || replacement.isEmpty()
++                || typed.equals(replacement)) return null;
++        String pair = locale.toLanguageTag() + "\n" + typed.toLowerCase(locale) + "\n"
++                + replacement.toLowerCase(locale);
++        try {
++            byte[] digest = MessageDigest.getInstance("SHA-256").digest(pair.getBytes(StandardCharsets.UTF_8));
++            return new BigInteger(1, digest).toString(16);
++        } catch (NoSuchAlgorithmException e) {
++            throw new AssertionError(e);
++        }
++    }
++}
+diff --git c/java/src/org/futo/inputmethod/latin/inputlogic/InputLogic.java w/java/src/org/futo/inputmethod/latin/inputlogic/InputLogic.java
+index 2281f4c..5f277b1 100644
+--- c/java/src/org/futo/inputmethod/latin/inputlogic/InputLogic.java
++++ w/java/src/org/futo/inputmethod/latin/inputlogic/InputLogic.java
+@@ -834,7 +834,9 @@ public final class InputLogic {
+         }
+         if (!suggestedWords.isEmpty()) {
+             suggestedWords.mWillAutoCorrect = suggestedWords.mWillAutoCorrect
+-                    && !mConnection.textBeforeCursorLooksLikeURL();
++                    && !mConnection.textBeforeCursorLooksLikeURL()
++                    && !rejectedCorrection(Settings.getInstance().getCurrent(), mWordComposer.getTypedWord(),
++                            suggestedWords.getWord(SuggestedWords.INDEX_OF_AUTO_CORRECTION));
+             final SuggestedWordInfo suggestedWordInfo;
+             if (suggestedWords.mWillAutoCorrect) {
+                 suggestedWordInfo = suggestedWords.getInfo(SuggestedWords.INDEX_OF_AUTO_CORRECTION);
+@@ -2189,6 +2191,43 @@ public final class InputLogic {
+         }
+     }
+ 
++    private android.content.SharedPreferences correctionHistory() {
++        return mImeHelper.getContext().getSharedPreferences("rejected_corrections", 0);
++    }
++
++    private boolean userUnlocked() {
++        return mImeHelper.getContext().getSystemService(android.os.UserManager.class).isUserUnlocked();
++    }
++
++    public void clearRejectedCorrections() {
++        if (userUnlocked()) correctionHistory().edit().clear().apply();
++    }
++
++    private String correctionKey(SettingsValues settings, String typed, String replacement) {
++        if (!settings.isPersonalizationEnabled() || !settings.mAutoCorrectionEnabledPerTextFieldSettings
++                || settings.mInputAttributes.mNoLearning || settings.mInputAttributes.mIsEmailField
++                || settings.mInputAttributes.mIsUriField || !userUnlocked()) return null;
++        return CorrectionHistory.key(settings.mLocale, typed, replacement);
++    }
++
++    private boolean rejectedCorrection(SettingsValues settings, String typed, String replacement) {
++        final String key = correctionKey(settings, typed, replacement);
++        return key != null && correctionHistory().contains(key);
++    }
++
++    private void rememberRejection(SettingsValues settings, String typed, String replacement) {
++        final String key = correctionKey(settings, typed, replacement);
++        if (key == null) return;
++        final android.content.SharedPreferences history = correctionHistory();
++        final android.content.SharedPreferences.Editor editor = history.edit();
++        final java.util.Map<String, ?> entries = history.getAll();
++        if (entries.size() >= 500 && !entries.containsKey(key)) {
++            editor.remove(java.util.Collections.min(entries.keySet(),
++                    java.util.Comparator.comparingLong(k -> history.getLong(k, 0))));
++        }
++        editor.putLong(key, System.currentTimeMillis()).apply();
++    }
++
+     /**
+      * Reverts a previous commit with auto-correction.
+      *
+@@ -2228,6 +2267,7 @@ public final class InputLogic {
+         }
+         mConnection.deleteTextBeforeCursor(deleteLength);
+         if (!TextUtils.isEmpty(committedWord)) {
++            rememberRejection(settingsValues, originallyTypedWordString, committedWordString);
+             unlearnWord(committedWordString, inputTransaction.mSettingsValues,
+                     Constants.EVENT_REVERT);
+         }
+@@ -2723,7 +2763,8 @@ public final class InputLogic {
+ 
+         final SuggestedWordInfo autoCorrectionOrNull = mWordComposer.getAutoCorrectionOrNull();
+         final String typedWord = mWordComposer.getTypedWord();
+-        final String stringToCommit = (autoCorrectionOrNull != null)
++        final String stringToCommit = autoCorrectionOrNull != null
++                && !rejectedCorrection(settingsValues, typedWord, autoCorrectionOrNull.mWord)
+                 ? autoCorrectionOrNull.mWord : typedWord;
+         if (stringToCommit != null) {
+             if (TextUtils.isEmpty(typedWord)) {
+diff --git c/java/src/org/futo/inputmethod/latin/uix/Action.kt w/java/src/org/futo/inputmethod/latin/uix/Action.kt
+index 1572fa8..5bd4089 100644
+--- c/java/src/org/futo/inputmethod/latin/uix/Action.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/Action.kt
-@@ -40,6 +40,7 @@ interface ActionInputTransaction {
+@@ -36,10 +36,12 @@ import org.futo.inputmethod.v2keyboard.KeyboardSizingCalculator
+ import java.util.Locale
+ 
+ interface ActionInputTransaction {
++    val inputType: Int
+     val textContext: TextContext
      fun updatePartial(text: String)
      fun commit(text: String)
      fun cancel()
@@ -4166,9 +4437,9 @@ index 1572fa8..4915a88 100644
  }
  
  data class DialogRequestItem(
-diff --git i/java/src/org/futo/inputmethod/latin/uix/ActionBar.kt w/java/src/org/futo/inputmethod/latin/uix/ActionBar.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/ActionBar.kt w/java/src/org/futo/inputmethod/latin/uix/ActionBar.kt
 index 26f52ad..6f91a09 100644
---- i/java/src/org/futo/inputmethod/latin/uix/ActionBar.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/ActionBar.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/ActionBar.kt
 @@ -72,7 +72,6 @@ import androidx.compose.ui.draw.rotate
  import androidx.compose.ui.geometry.Offset
@@ -4302,9 +4573,9 @@ index 26f52ad..6f91a09 100644
                          } else {
                              Spacer(modifier = Modifier.weight(1.0f))
                          }
-diff --git i/java/src/org/futo/inputmethod/latin/uix/BasicThemeProvider.kt w/java/src/org/futo/inputmethod/latin/uix/BasicThemeProvider.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/BasicThemeProvider.kt w/java/src/org/futo/inputmethod/latin/uix/BasicThemeProvider.kt
 index 6af2ba2..bb1f5f3 100644
---- i/java/src/org/futo/inputmethod/latin/uix/BasicThemeProvider.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/BasicThemeProvider.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/BasicThemeProvider.kt
 @@ -421,13 +421,10 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
          keyboardBackground = coloredRectangle(0x00000000)
@@ -4332,9 +4603,9 @@ index 6af2ba2..bb1f5f3 100644
                  )
              } else {
                  makeVisualStyle(
-diff --git i/java/src/org/futo/inputmethod/latin/uix/ColorScheme.kt w/java/src/org/futo/inputmethod/latin/uix/ColorScheme.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/ColorScheme.kt w/java/src/org/futo/inputmethod/latin/uix/ColorScheme.kt
 index aeaec0c..a347715 100644
---- i/java/src/org/futo/inputmethod/latin/uix/ColorScheme.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/ColorScheme.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/ColorScheme.kt
 @@ -335,7 +335,7 @@ fun wrapDarkColorScheme(scheme: ColorScheme): KeyboardColorScheme {
              keyboardSurface = scheme.surface,
@@ -4354,9 +4625,62 @@ index aeaec0c..a347715 100644
              onKeyboardContainer = scheme.onSurface,
              keyboardPress = scheme.inversePrimary,
              keyboardBackgroundGradient = null,
-diff --git i/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt w/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/SettingsExporter.kt w/java/src/org/futo/inputmethod/latin/uix/SettingsExporter.kt
+index 0a680f3..bc79c2a 100644
+--- c/java/src/org/futo/inputmethod/latin/uix/SettingsExporter.kt
++++ w/java/src/org/futo/inputmethod/latin/uix/SettingsExporter.kt
+@@ -466,7 +466,7 @@ object SettingsExporter {
+         val date = Date()
+         val formatter = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", context.resources.configuration.locale)
+         val formattedDate = formatter.format(date)
+-        val defaultFileName = "FUTOKeyboardSettings_${formattedDate}.backup"
++        val defaultFileName = "MrKeyboardSettings_${formattedDate}.backup"
+         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+             addCategory(Intent.CATEGORY_OPENABLE)
+             type = "application/octet-stream"
+diff --git c/java/src/org/futo/inputmethod/latin/uix/UixManager.kt w/java/src/org/futo/inputmethod/latin/uix/UixManager.kt
+index f1c0040..5ca7e66 100644
+--- c/java/src/org/futo/inputmethod/latin/uix/UixManager.kt
++++ w/java/src/org/futo/inputmethod/latin/uix/UixManager.kt
+@@ -617,11 +617,7 @@ class UixManager(private val latinIME: LatinIME) {
+ 
+     private var isActionsExpanded = mutableStateOf(false)
+     private fun toggleActionsExpanded() {
+-        isActionsExpanded.value = !isActionsExpanded.value
+-        latinIME.deferSetSetting(latinIME, ActionBarExpanded, isActionsExpanded.value)
+-
+-        // invalidation strangeness (needs fixing)
+-        if(ATLCompat.IsATL) latinIME.invalidateKeyboard(true)
++        onActionActivated(org.futo.inputmethod.latin.uix.actions.MoreActionsAction)
+     }
+ 
+ 
+@@ -660,6 +656,13 @@ class UixManager(private val latinIME: LatinIME) {
+         else
+             ActionRegistry.getActionOverride(latinIME, rawAction)
+ 
++        if (action == org.futo.inputmethod.latin.uix.actions.VoiceInputAction ||
++            action == org.futo.inputmethod.latin.uix.actions.SystemVoiceInputAction) {
++            val type = latinIME.currentInputEditorInfo?.inputType ?: return
++            if (!org.futo.inputmethod.latin.uix.utils.FieldInput.allowsVoice(type) ||
++                Settings.getInstance().current.mInputAttributes.hasNoMicrophoneKeyOption()) return
++        }
++
+         if (action.windowImpl != null) {
+             enterActionWindowView(action)
+         } else if (action.simplePressImpl != null) {
+@@ -1550,7 +1553,7 @@ class UixManager(private val latinIME: LatinIME) {
+     fun onCreate() {
+         initKeyboardLoadActions()
+ 
+-        isActionsExpanded.value = latinIME.getSettingBlocking(ActionBarExpanded)
++        isActionsExpanded.value = false
+ 
+         latinIME.lifecycleScope.launch(Dispatchers.Main) {
+             WindowInfoTracker.getOrCreate(latinIME).windowLayoutInfo(latinIME).collect {
+diff --git c/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt w/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt
 index ef230ee..de6d943 100644
---- i/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/VoiceInputSettingKeys.kt
 @@ -46,7 +46,7 @@ val AUDIO_FOCUS = SettingsKey(
  
@@ -4367,9 +4691,9 @@ index ef230ee..de6d943 100644
  )
  
  val ENGLISH_MODEL_INDEX = SettingsKey(
-diff --git i/java/src/org/futo/inputmethod/latin/uix/actions/BugViewer.kt w/java/src/org/futo/inputmethod/latin/uix/actions/BugViewer.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/actions/BugViewer.kt w/java/src/org/futo/inputmethod/latin/uix/actions/BugViewer.kt
 index f720f50..938a4c9 100644
---- i/java/src/org/futo/inputmethod/latin/uix/actions/BugViewer.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/actions/BugViewer.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/actions/BugViewer.kt
 @@ -123,9 +123,9 @@ val BugViewerAction = Action(
                              }
@@ -4383,9 +4707,9 @@ index f720f50..938a4c9 100644
                              }
                          }
                          Text(it.details, style = DebugLabel)
-diff --git i/java/src/org/futo/inputmethod/latin/uix/actions/Registry.kt w/java/src/org/futo/inputmethod/latin/uix/actions/Registry.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/actions/Registry.kt w/java/src/org/futo/inputmethod/latin/uix/actions/Registry.kt
 index 75f2f97..164acbb 100644
---- i/java/src/org/futo/inputmethod/latin/uix/actions/Registry.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/actions/Registry.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/actions/Registry.kt
 @@ -264,7 +264,7 @@ fun String.toActionList(): List<Action> = split(",").mapNotNull { AllActionsMap[
  val DefaultActionSettings = mapOf(
@@ -4396,9 +4720,9 @@ index 75f2f97..164acbb 100644
      ActionCategory.More to listOf(), // Remaining actions get populated automatically by ensureWellFormed
      ActionCategory.Disabled to listOf(MemoryDebugAction, SystemVoiceInputAction, BugViewerAction)
  )
-diff --git i/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt w/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
-index b518539..f499b86 100644
---- i/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt w/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
+index b518539..92fbdef 100644
+--- c/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
 @@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.fillMaxSize
@@ -4417,7 +4741,36 @@ index b518539..f499b86 100644
  import androidx.compose.ui.text.style.TextAlign
  import androidx.compose.ui.unit.dp
  import kotlinx.coroutines.Dispatchers
-@@ -208,24 +207,20 @@ private class VoiceInputActionWindow(
+@@ -44,6 +43,7 @@ import org.futo.inputmethod.latin.uix.VERBOSE_PROGRESS
+ import org.futo.inputmethod.latin.uix.getSetting
+ import org.futo.inputmethod.latin.uix.setSetting
+ import org.futo.inputmethod.latin.uix.settings.SettingsActivity
++import org.futo.inputmethod.latin.uix.utils.FieldInput
+ import org.futo.inputmethod.latin.uix.utils.ModelOutputSanitizer
+ import org.futo.inputmethod.latin.xlm.UserDictionaryObserver
+ import org.futo.inputmethod.updates.openURI
+@@ -167,6 +167,12 @@ private class VoiceInputActionWindow(
+     private var recognizerView: MutableState<RecognizerView?> = mutableStateOf(null)
+     private var modelException: MutableState<ModelDoesNotExistException?> = mutableStateOf(null)
+ 
++    private val inputTransaction = manager.createInputTransaction()
++
++    private fun formatResult(result: String) =
++        FieldInput.format(inputTransaction.inputType, result)
++            ?: ModelOutputSanitizer.sanitize(result, inputTransaction.textContext)
++
+     private val initJob = manager.getLifecycleScope().launch(Dispatchers.Default) {
+         yield()
+         val settings = loadSettings()
+@@ -194,7 +200,6 @@ private class VoiceInputActionWindow(
+         recognizerView.start()
+     }
+ 
+-    private var inputTransaction = manager.createInputTransaction()
+ 
+     @Composable
+     private fun ModelDownloader(modelException: ModelDoesNotExistException) {
+@@ -208,24 +213,20 @@ private class VoiceInputActionWindow(
  
      @Composable
      override fun WindowContents(keyboardShown: Boolean) {
@@ -4450,18 +4803,38 @@ index b518539..f499b86 100644
          }
      }
  
-@@ -268,7 +263,7 @@ private class VoiceInputActionWindow(
+@@ -267,17 +268,23 @@ private class VoiceInputActionWindow(
+         wasFinished = true
  
          manager.getLifecycleScope().launch(Dispatchers.Main) {
-             val sanitized = ModelOutputSanitizer.sanitize(result, inputTransaction.textContext)
+-            val sanitized = ModelOutputSanitizer.sanitize(result, inputTransaction.textContext)
 -            inputTransaction.commit(sanitized)
-+            if (sanitized.isBlank()) inputTransaction.cancel() else inputTransaction.commit(sanitized)
-             manager.announce(result)
+-            manager.announce(result)
++            val sanitized = formatResult(result)
++            if (sanitized.isBlank()) {
++                inputTransaction.discard()
++                if (result.isNotBlank()) android.widget.Toast.makeText(context,
++                    R.string.mr_invalid_field_voice, android.widget.Toast.LENGTH_SHORT).show()
++            } else {
++                inputTransaction.commit(sanitized)
++                manager.announce(sanitized)
++            }
              manager.closeActionWindow()
          }
-diff --git i/java/src/org/futo/inputmethod/latin/uix/settings/Components.kt w/java/src/org/futo/inputmethod/latin/uix/settings/Components.kt
+     }
+ 
+     override fun partialResult(result: String) {
+         manager.getLifecycleScope().launch(Dispatchers.Main) {
+-            val sanitized = ModelOutputSanitizer.sanitize(result, inputTransaction.textContext)
+-            inputTransaction.updatePartial(sanitized)
++            val sanitized = formatResult(result)
++            if (sanitized.isNotBlank()) inputTransaction.updatePartial(sanitized)
+         }
+     }
+ 
+diff --git c/java/src/org/futo/inputmethod/latin/uix/settings/Components.kt w/java/src/org/futo/inputmethod/latin/uix/settings/Components.kt
 index a87b442..2939eb1 100644
---- i/java/src/org/futo/inputmethod/latin/uix/settings/Components.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/settings/Components.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/settings/Components.kt
 @@ -125,9 +125,9 @@ fun ScreenTitle(title: String, showBack: Boolean = false, navController: NavHost
              Icon(Icons.Default.ArrowBack, contentDescription = null, modifier = Modifier.align(CenterVertically))
@@ -4497,9 +4870,9 @@ index a87b442..2939eb1 100644
                      translate(
                          left = this.size.width / 2.0f - icon.intrinsicSize.width / 2.0f,
                          top = this.size.height / 2.0f - icon.intrinsicSize.height / 2.0f
-diff --git i/java/src/org/futo/inputmethod/latin/uix/settings/SettingsUtils.kt w/java/src/org/futo/inputmethod/latin/uix/settings/SettingsUtils.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/settings/SettingsUtils.kt w/java/src/org/futo/inputmethod/latin/uix/settings/SettingsUtils.kt
 index 02c53b9..c6ab51c 100644
---- i/java/src/org/futo/inputmethod/latin/uix/settings/SettingsUtils.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/settings/SettingsUtils.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/settings/SettingsUtils.kt
 @@ -24,7 +24,7 @@ fun SetupOrMain(inputMethodEnabled: Boolean, inputMethodSelected: Boolean, doubl
              AccessibilityUtils.init(context)
@@ -4510,9 +4883,9 @@ index 02c53b9..c6ab51c 100644
              }
          }
      }
-diff --git i/java/src/org/futo/inputmethod/latin/uix/settings/Setup.kt w/java/src/org/futo/inputmethod/latin/uix/settings/Setup.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/settings/Setup.kt w/java/src/org/futo/inputmethod/latin/uix/settings/Setup.kt
 index 24bd1d3..26813fd 100644
---- i/java/src/org/futo/inputmethod/latin/uix/settings/Setup.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/settings/Setup.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/settings/Setup.kt
 @@ -5,6 +5,9 @@ import android.content.Intent
  import android.os.Build
@@ -4611,9 +4984,9 @@ index 24bd1d3..26813fd 100644
  
              Text(
                  stringResource(R.string.setup_active_input_method),
-diff --git i/java/src/org/futo/inputmethod/latin/uix/settings/pages/Help.kt w/java/src/org/futo/inputmethod/latin/uix/settings/pages/Help.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/settings/pages/Help.kt w/java/src/org/futo/inputmethod/latin/uix/settings/pages/Help.kt
 index 986ebbb..2fdd736 100644
---- i/java/src/org/futo/inputmethod/latin/uix/settings/pages/Help.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/settings/pages/Help.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/settings/pages/Help.kt
 @@ -88,54 +88,24 @@ val HelpMenu = UserSettingsMenu(
                  ))
@@ -4683,9 +5056,9 @@ index 986ebbb..2fdd736 100644
 -)
 \ No newline at end of file
 +)
-diff --git i/java/src/org/futo/inputmethod/latin/uix/settings/pages/Home.kt w/java/src/org/futo/inputmethod/latin/uix/settings/pages/Home.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/settings/pages/Home.kt w/java/src/org/futo/inputmethod/latin/uix/settings/pages/Home.kt
 index f413ea5..3bd684b 100644
---- i/java/src/org/futo/inputmethod/latin/uix/settings/pages/Home.kt
+--- c/java/src/org/futo/inputmethod/latin/uix/settings/pages/Home.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/settings/pages/Home.kt
 @@ -1,6 +1,11 @@
  package org.futo.inputmethod.latin.uix.settings.pages
@@ -4835,9 +5208,171 @@ index f413ea5..3bd684b 100644
      }
  }
 \ No newline at end of file
-diff --git i/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt w/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt
+diff --git c/java/src/org/futo/inputmethod/latin/uix/settings/pages/PredictiveText.kt w/java/src/org/futo/inputmethod/latin/uix/settings/pages/PredictiveText.kt
+index 1e70132..df7b19d 100644
+--- c/java/src/org/futo/inputmethod/latin/uix/settings/pages/PredictiveText.kt
++++ w/java/src/org/futo/inputmethod/latin/uix/settings/pages/PredictiveText.kt
+@@ -27,37 +27,6 @@ val PredictiveTextMenu = UserSettingsMenu(
+     title = R.string.prediction_settings_title,
+     navPath = "predictiveText", registerNavPath = true,
+     settings = listOf(
+-        userSettingToggleSharedPrefs(
+-            title = R.string.prediction_settings_transformer,
+-            key = Settings.PREF_KEY_USE_TRANSFORMER_LM,
+-            default = { true }
+-        ),
+-
+-        // if(transformerLmEnabled) {
+-        //userSettingToggleDataStore(
+-        //    title = R.string.prediction_settings_transformer_finetuning,
+-        //    subtitle = R.string.prediction_settings_transformer_finetuning_subtitle,
+-        //    setting = USE_TRANSFORMER_FINETUNING
+-        //).copy(visibilityCheck = visibilityCheckLMEnabled),
+-
+-        userSettingNavigationItem(
+-            title = R.string.prediction_settings_transformer_models,
+-            style = NavigationItemStyle.HomeTertiary,
+-            navigateTo = "models",
+-            icon = R.drawable.cpu
+-        ).copy(visibilityCheck = visibilityCheckLMEnabled),
+-
+-        userSettingNavigationItem(
+-            title = R.string.prediction_settings_transformer_advanced_params,
+-            style = NavigationItemStyle.HomeSecondary,
+-            navigateTo = "advancedparams",
+-            icon = R.drawable.code
+-        ).copy(visibilityCheck = visibilityCheckLMEnabled),
+-
+-        userSettingDecorationOnly { Tip(stringResource(R.string.prediction_settings_transformer_alpha_notice)) }
+-            .copy(visibilityCheck = visibilityCheckLMEnabled),
+-        // }
+-
+         userSettingNavigationItem(
+             title = R.string.edit_personal_dictionary,
+             style = NavigationItemStyle.HomePrimary,
+@@ -107,7 +76,6 @@ val PredictiveTextMenu = UserSettingsMenu(
+             default = {true}
+         ),
+ 
+-        //if(!transformerLmEnabled) {
+         userSettingToggleSharedPrefs(
+             title = R.string.bigram_prediction,
+             subtitle = R.string.bigram_prediction_summary,
+@@ -116,7 +84,29 @@ val PredictiveTextMenu = UserSettingsMenu(
+         ).copy(visibilityCheck = {
+             // Opposite of visibilityCheckLMEnabled
+             !useSharedPrefsBool(Settings.PREF_KEY_USE_TRANSFORMER_LM, true).value
+-        })
+-        //}
++        }),
++
++        userSettingToggleSharedPrefs(
++            title = R.string.prediction_settings_transformer,
++            key = Settings.PREF_KEY_USE_TRANSFORMER_LM,
++            default = { true }
++        ),
++
++        userSettingNavigationItem(
++            title = R.string.prediction_settings_transformer_models,
++            style = NavigationItemStyle.HomeTertiary,
++            navigateTo = "models",
++            icon = R.drawable.cpu
++        ).copy(visibilityCheck = visibilityCheckLMEnabled),
++
++        userSettingNavigationItem(
++            title = R.string.prediction_settings_transformer_advanced_params,
++            style = NavigationItemStyle.HomeSecondary,
++            navigateTo = "advancedparams",
++            icon = R.drawable.code
++        ).copy(visibilityCheck = visibilityCheckLMEnabled),
++
++        userSettingDecorationOnly { Tip(stringResource(R.string.prediction_settings_transformer_alpha_notice)) }
++            .copy(visibilityCheck = visibilityCheckLMEnabled),
+     )
+ )
+\ No newline at end of file
+diff --git c/java/src/org/futo/inputmethod/latin/uix/utils/FieldInput.kt w/java/src/org/futo/inputmethod/latin/uix/utils/FieldInput.kt
+new file mode 100644
+index 0000000..77ea666
+--- /dev/null
++++ w/java/src/org/futo/inputmethod/latin/uix/utils/FieldInput.kt
+@@ -0,0 +1,59 @@
++package org.futo.inputmethod.latin.uix.utils
++
++import android.text.InputType.*
++import org.futo.inputmethod.latin.utils.InputTypeUtils
++
++internal object FieldInput {
++    fun allowsVoice(type: Int) = type and TYPE_MASK_CLASS != TYPE_NULL &&
++        !InputTypeUtils.isPasswordInputType(type) && !InputTypeUtils.isVisiblePasswordInputType(type)
++
++    fun signed(type: Int) = type and TYPE_NUMBER_FLAG_SIGNED != 0 && !InputTypeUtils.isPasswordInputType(type)
++    fun decimal(type: Int) = type and TYPE_NUMBER_FLAG_DECIMAL != 0 && !InputTypeUtils.isPasswordInputType(type)
++
++    private val numbers = ("zero one two three four five six seven eight nine ten eleven twelve thirteen " +
++        "fourteen fifteen sixteen seventeen eighteen nineteen").split(' ').withIndex().associate { it.value to it.index }
++    private val tens = "twenty thirty forty fifty sixty seventy eighty ninety".split(' ')
++        .withIndex().associate { it.value to (it.index + 2) * 10 }
++    private val symbols = mapOf("dot" to ".", "point" to ".", "minus" to "-", "dash" to "-",
++        "plus" to "+", "slash" to "/", "colon" to ":", "star" to "*", "hash" to "#",
++        "pound" to "#", "oh" to "0")
++    private val addressSymbols = symbols + mapOf("at" to "@", "underscore" to "_", "hyphen" to "-")
++    private val spaces = Regex("\\s+")
++
++    // Null delegates to the normal prose formatter. Empty means the field cannot accept this result.
++    fun format(type: Int, speech: String): String? {
++        if (!allowsVoice(type)) return ""
++        val kind = type and TYPE_MASK_CLASS
++        val variation = type and TYPE_MASK_VARIATION
++        val address = InputTypeUtils.isUriType(type)
++        if (kind == TYPE_CLASS_TEXT && !address) return null
++        val words = speech.trim().trimEnd('.', ',', '!', '?').lowercase().split(spaces)
++        if (address) return words.joinToString("") { addressSymbols[it] ?: numbers[it]?.toString() ?: it }
++        val value = buildString {
++            var i = 0
++            while (i < words.size) {
++                val word = words[i++]
++                val ten = tens[word]
++                if (ten == null) {
++                    append(numbers[word]?.toString() ?: symbols[word] ?: word)
++                } else {
++                    val unit = numbers[words.getOrNull(i)] ?: 0
++                    if (unit in 1..9) i++
++                    append(ten + if (unit in 1..9) unit else 0)
++                }
++            }
++        }
++        val pattern = when (kind) {
++            TYPE_CLASS_PHONE -> """\+?[0-9*#]+"""
++            TYPE_CLASS_NUMBER -> (if (signed(type)) "[+-]?" else "") +
++                (if (decimal(type)) """(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)""" else "[0-9]+")
++            TYPE_CLASS_DATETIME -> when (variation) {
++                TYPE_DATETIME_VARIATION_DATE -> "[0-9/-]+"
++                TYPE_DATETIME_VARIATION_TIME -> "[0-9:]+"
++                else -> "[0-9:/-]+"
++            }
++            else -> return ""
++        }
++        return if (value.any { it.isDigit() } && value.matches(Regex(pattern))) value else ""
++    }
++}
+diff --git c/java/src/org/futo/inputmethod/latin/utils/InputTypeUtils.java w/java/src/org/futo/inputmethod/latin/utils/InputTypeUtils.java
+index 0ac6d73..47a95fa 100644
+--- c/java/src/org/futo/inputmethod/latin/utils/InputTypeUtils.java
++++ w/java/src/org/futo/inputmethod/latin/utils/InputTypeUtils.java
+@@ -34,6 +34,9 @@ public final class InputTypeUtils implements InputType {
+             TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+ 
+     private static final int[] SUPPRESSING_AUTO_SPACES_FIELD_VARIATION = {
++        InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
++        InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
++        InputType.TYPE_TEXT_VARIATION_URI,
+         InputType.TYPE_TEXT_VARIATION_PASSWORD,
+         InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+         InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+diff --git c/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt w/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt
 index 85d8481..c99e0b6 100644
---- i/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt
+--- c/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt
 +++ w/java/src/org/futo/inputmethod/latin/xlm/LanguageModelFacilitator.kt
 @@ -36,7 +36,7 @@ import kotlin.math.ceil
  
@@ -4858,9 +5393,71 @@ index 85d8481..c99e0b6 100644
          return suggestedWords
      }
  
-diff --git i/java/stable/java/org/futo/inputmethod/latin/CrashLoggingApplication.kt w/java/stable/java/org/futo/inputmethod/latin/CrashLoggingApplication.kt
+diff --git c/java/src/org/futo/inputmethod/latin/xlm/ModelPaths.kt w/java/src/org/futo/inputmethod/latin/xlm/ModelPaths.kt
+index 78f50d4..c8dcb8b 100644
+--- c/java/src/org/futo/inputmethod/latin/xlm/ModelPaths.kt
++++ w/java/src/org/futo/inputmethod/latin/xlm/ModelPaths.kt
+@@ -159,7 +159,7 @@ object ModelPaths {
+         }
+         if(unsupportedFeatures.isNotEmpty()) {
+             file.delete()
+-            throw IllegalArgumentException("Model has the following unknown features: [${unsupportedFeatures.joinToString(separator=", ")}]\nYou probably need to update FUTO Keyboard.")
++            throw IllegalArgumentException("Model has the following unknown features: [${unsupportedFeatures.joinToString(separator=", ")}]\nYou probably need to update Mr. Keyboard.")
+         }
+ 
+         return file
+diff --git c/java/src/org/futo/inputmethod/v2keyboard/Keyboard.kt w/java/src/org/futo/inputmethod/v2keyboard/Keyboard.kt
+index 51eac53..8964dc7 100644
+--- c/java/src/org/futo/inputmethod/v2keyboard/Keyboard.kt
++++ w/java/src/org/futo/inputmethod/v2keyboard/Keyboard.kt
+@@ -1,5 +1,6 @@
+ package org.futo.inputmethod.v2keyboard
+ import android.content.Context
++import org.futo.inputmethod.latin.uix.utils.FieldInput
+ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.builtins.serializer
+ import org.futo.inputmethod.keyboard.internal.KeyboardLayoutKind
+@@ -316,6 +317,22 @@ data class Keyboard(
+ ) {
+     var id: String = ""
+ 
++    // Preserve the digit grid when the editor rejects signs, spaces or decimal separators.
++    fun forNumberField(type: Int): Keyboard {
++        fun adapt(key: Key): Key = when {
++            key is ContextualKey -> TemplateGapKey
++            key !is BaseKey -> key
++            key.spec == "-" && !FieldInput.signed(type) -> TemplateGapKey
++            key.spec == "." && !FieldInput.decimal(type) -> TemplateGapKey
++            key.spec.startsWith("!icon/space_key_for_number_layout") -> TemplateGapKey
++            key.spec == "0" && !FieldInput.signed(type) -> key.copy(moreKeys = emptyList())
++            else -> key
++        }
++        return copy(rows = rows.map { row ->
++            row.copy(letters = row.letters?.map(::adapt), bottom = row.bottom?.map(::adapt))
++        })
++    }
++
+     private fun ensureRowsValid(rows: List<Row>) {
+         assert(rows.first().isNumberRow) { "The first row in a keyboard must be the number row" }
+         assert(rows.last().isBottomRow)  { "The last row in a keyboard must be the bottom row" }
+diff --git c/java/src/org/futo/inputmethod/v2keyboard/KeyboardLayoutSet.kt w/java/src/org/futo/inputmethod/v2keyboard/KeyboardLayoutSet.kt
+index 91265b4..7bd0f02 100644
+--- c/java/src/org/futo/inputmethod/v2keyboard/KeyboardLayoutSet.kt
++++ w/java/src/org/futo/inputmethod/v2keyboard/KeyboardLayoutSet.kt
+@@ -194,7 +194,9 @@ Layout: $layoutName
+     val numberLayout = safeGetLayout(mainLayout.layoutSetOverrides.number)
+     val phoneLayout = safeGetLayout(mainLayout.layoutSetOverrides.phone)
+     val phoneSymbolsLayout = safeGetLayout(mainLayout.layoutSetOverrides.phoneShifted)
+-    val numberBasicLayout = safeGetLayout("number_basic")
++    val numberBasicLayout = safeGetLayout("number_basic").let {
++        if (keyboardMode == KeyboardId.MODE_NUMBER) it.forNumberField(editorInfo.inputType) else it
++    }
+ 
+     private fun getSubKeyboard(element: KeyboardLayoutElement): org.futo.inputmethod.v2keyboard.Keyboard? {
+         return mainLayout.subKeyboards[element.kind]?.let {
+diff --git c/java/stable/java/org/futo/inputmethod/latin/CrashLoggingApplication.kt w/java/stable/java/org/futo/inputmethod/latin/CrashLoggingApplication.kt
 index 4998b5d..2c7fb7a 100644
---- i/java/stable/java/org/futo/inputmethod/latin/CrashLoggingApplication.kt
+--- c/java/stable/java/org/futo/inputmethod/latin/CrashLoggingApplication.kt
 +++ w/java/stable/java/org/futo/inputmethod/latin/CrashLoggingApplication.kt
 @@ -51,7 +51,7 @@ class CrashLoggingApplication : Application() /*, Configuration.Provider*/ {
              }
@@ -4871,9 +5468,9 @@ index 4998b5d..2c7fb7a 100644
  
          val userManager = getSystemService(Context.USER_SERVICE) as UserManager
          if(userManager.isUserUnlocked) {
-diff --git i/java/unstable/res/values/strings-appname.xml w/java/unstable/res/values/strings-appname.xml
+diff --git c/java/unstable/res/values/strings-appname.xml w/java/unstable/res/values/strings-appname.xml
 index f95e4b0..c2bc18c 100644
---- i/java/unstable/res/values/strings-appname.xml
+--- c/java/unstable/res/values/strings-appname.xml
 +++ w/java/unstable/res/values/strings-appname.xml
 @@ -1,14 +1,14 @@
  <?xml version="1.0" encoding="utf-8"?>
@@ -4894,85 +5491,219 @@ index f95e4b0..c2bc18c 100644
 -    <string name="android_spell_checker_settings">FUTO Spell Checker Settings [Dev Build]</string>
 +    <string name="android_spell_checker_settings">Mr. Spell Checker Settings [Dev Build]</string>
  </resources>
-diff --git i/voiceinput-shared/build.gradle w/voiceinput-shared/build.gradle
-index fc8eb25..24ee5be 100644
---- i/voiceinput-shared/build.gradle
+diff --git c/proguard-rules.pro w/proguard-rules.pro
+index a711254..730c1cd 100644
+--- c/proguard-rules.pro
++++ w/proguard-rules.pro
+@@ -66,4 +66,5 @@
+ -keep class org.mozc.android.inputmethod.japanese.protobuf.** { *; }
+ 
+ # Keep swipe
+--keep class org.futo.ml.inference.** { *; }
+\ No newline at end of file
++-keep class org.futo.ml.inference.** { *; }
++-keep class com.k2fsa.sherpa.onnx.** { *; }
+diff --git c/src/test/java/org/futo/inputmethod/latin/inputlogic/CorrectionHistoryTest.java w/src/test/java/org/futo/inputmethod/latin/inputlogic/CorrectionHistoryTest.java
+new file mode 100644
+index 0000000..a48f000
+--- /dev/null
++++ w/src/test/java/org/futo/inputmethod/latin/inputlogic/CorrectionHistoryTest.java
+@@ -0,0 +1,22 @@
++package org.futo.inputmethod.latin.inputlogic;
++
++import java.util.Locale;
++import org.junit.Test;
++import static org.junit.Assert.*;
++
++public class CorrectionHistoryTest {
++    @Test public void rejectionOnlyBlocksThatPairInThatLanguage() {
++        String key = CorrectionHistory.key(Locale.US, "Mira", "Mirror");
++        assertEquals(key, CorrectionHistory.key(Locale.US, "mira", "mirror"));
++        assertNotEquals(key, CorrectionHistory.key(Locale.US, "Mira", "Mina"));
++        assertNotEquals(key, CorrectionHistory.key(Locale.US, "Mirror", "Mira"));
++        assertNotEquals(key, CorrectionHistory.key(Locale.FRANCE, "Mira", "Mirror"));
++        assertFalse(key.contains("mira"));
++    }
++
++    @Test public void unchangedAndMissingWordsAreIgnored() {
++        assertNull(CorrectionHistory.key(Locale.US, "right", "right"));
++        assertNull(CorrectionHistory.key(Locale.US, "", "right"));
++        assertNull(CorrectionHistory.key(Locale.US, "right", null));
++    }
++}
+diff --git c/src/test/java/org/futo/inputmethod/latin/uix/utils/FieldInputTest.kt w/src/test/java/org/futo/inputmethod/latin/uix/utils/FieldInputTest.kt
+new file mode 100644
+index 0000000..8daba60
+--- /dev/null
++++ w/src/test/java/org/futo/inputmethod/latin/uix/utils/FieldInputTest.kt
+@@ -0,0 +1,69 @@
++package org.futo.inputmethod.latin.uix.utils
++
++import android.text.InputType.*
++import org.junit.Assert.*
++import org.futo.inputmethod.v2keyboard.*
++import org.junit.Test
++
++class FieldInputTest {
++    @Test fun textAndSearchRetainProse() {
++        for (variation in listOf(TYPE_TEXT_VARIATION_NORMAL, TYPE_TEXT_VARIATION_FILTER,
++            TYPE_TEXT_VARIATION_WEB_EDIT_TEXT, TYPE_TEXT_FLAG_MULTI_LINE))
++            assertNull(FieldInput.format(TYPE_CLASS_TEXT or variation, "Meet me at five"))
++    }
++
++    @Test fun addressesAvoidAutomaticSpaces() {
++        for (variation in listOf(TYPE_TEXT_VARIATION_EMAIL_ADDRESS, TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS)) {
++            val type = TYPE_CLASS_TEXT or variation
++            assertEquals("alex+work@example.com", FieldInput.format(type, "Alex plus work at example dot com."))
++            assertFalse(org.futo.inputmethod.latin.utils.InputTypeUtils.isAutoSpaceFriendlyType(type))
++        }
++        assertEquals("example.com/docs", FieldInput.format(TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_URI, "Example dot com slash docs"))
++    }
++
++    @Test fun numericFlagsControlKeysAndDictation() {
++        val integer = TYPE_CLASS_NUMBER
++        val decimal = integer or TYPE_NUMBER_FLAG_DECIMAL
++        val signed = integer or TYPE_NUMBER_FLAG_SIGNED
++        assertFalse(FieldInput.decimal(integer))
++        assertFalse(FieldInput.signed(integer))
++        assertEquals("003", FieldInput.format(integer, "Zero zero three"))
++        assertEquals("", FieldInput.format(integer, "minus one"))
++        assertEquals("", FieldInput.format(integer, "one point five"))
++        assertEquals("-1", FieldInput.format(signed, "minus one"))
++        assertEquals("0.5", FieldInput.format(decimal, "zero point five"))
++        assertEquals("-1.5", FieldInput.format(signed or decimal, "minus one point five"))
++        assertEquals("", FieldInput.format(integer, "one unknown five"))
++    }
++
++    @Test fun phoneDateAndTimeUseTheirSeparators() {
++        assertEquals("+15550100", FieldInput.format(TYPE_CLASS_PHONE, "plus one five five five zero one zero zero"))
++        assertEquals("12/31", FieldInput.format(TYPE_CLASS_DATETIME or TYPE_DATETIME_VARIATION_DATE, "one two slash three one"))
++        assertEquals("12:45", FieldInput.format(TYPE_CLASS_DATETIME or TYPE_DATETIME_VARIATION_TIME, "twelve colon forty five."))
++        assertEquals("09:45", FieldInput.format(TYPE_CLASS_DATETIME or TYPE_DATETIME_VARIATION_TIME, "zero nine colon four five"))
++        assertEquals("", FieldInput.format(TYPE_CLASS_DATETIME or TYPE_DATETIME_VARIATION_TIME, "one slash two"))
++    }
++
++    @Test fun numberLayoutKeepsOnlyAllowedSymbols() {
++        val keyboard = parseKeyboardYamlString(java.io.File("java/assets/layouts/Special/number_basic.yaml").readText())
++        fun keys(flags: Int) = keyboard.forNumberField(TYPE_CLASS_NUMBER or flags)
++            .getEffectiveRows(0).flatMap { it.letters.orEmpty() + it.bottom.orEmpty() }
++            .filterIsInstance<BaseKey>().map { it.spec }
++        assertTrue(keys(0).containsAll((0..9).map { it.toString() }))
++        assertFalse("-" in keys(0))
++        assertFalse("." in keys(0))
++        assertTrue("-" in keys(TYPE_NUMBER_FLAG_SIGNED))
++        assertTrue("." in keys(TYPE_NUMBER_FLAG_DECIMAL))
++    }
++
++    @Test fun protectedFieldsRejectDictation() {
++        val pin = TYPE_CLASS_NUMBER or TYPE_NUMBER_VARIATION_PASSWORD or TYPE_NUMBER_FLAG_DECIMAL or TYPE_NUMBER_FLAG_SIGNED
++        assertFalse(FieldInput.decimal(pin))
++        assertFalse(FieldInput.signed(pin))
++        for (type in listOf(TYPE_NULL, pin, TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_PASSWORD,
++            TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_WEB_PASSWORD)) {
++            assertFalse(FieldInput.allowsVoice(type))
++            assertEquals("", FieldInput.format(type, "one two"))
++        }
++    }
++}
+diff --git c/voiceinput-shared/build.gradle w/voiceinput-shared/build.gradle
+index fc8eb25..2f4837c 100644
+--- c/voiceinput-shared/build.gradle
 +++ w/voiceinput-shared/build.gradle
-@@ -110,6 +110,7 @@ android {
+@@ -90,6 +90,7 @@ android {
+ 
+     sourceSets {
+         main {
++            mlModels.srcDirs = []
+             res.srcDirs = ['../voiceinput-shared/src/main/res', translationsWithoutEngValues('../translations/voiceinput')]
+         }
+     }
+@@ -110,6 +111,8 @@ android {
  }
  
  dependencies {
++    compileOnly files('../build/stream/classes.jar')
 +    testImplementation 'junit:junit:4.13.2'
      implementation 'androidx.core:core-ktx:1.13.1'
      implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
      implementation 'androidx.lifecycle:lifecycle-runtime:2.8.4'
-diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
-index 22e130b..0ac4f4d 100644
---- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
+diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
+index 22e130b..47530cb 100644
+--- c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
 +++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
-@@ -29,6 +29,7 @@ import kotlinx.coroutines.cancelAndJoin
+@@ -29,6 +29,8 @@ import kotlinx.coroutines.cancelAndJoin
  import kotlinx.coroutines.launch
  import kotlinx.coroutines.withContext
  import kotlinx.coroutines.yield
-+import org.futo.voiceinput.shared.ggml.DecodingMode
++import kotlinx.coroutines.channels.Channel
++import kotlinx.coroutines.CancellationException
  import org.futo.voiceinput.shared.ggml.InferenceCancelledException
  import org.futo.voiceinput.shared.ggml.InvalidModelException
  import org.futo.voiceinput.shared.types.AudioRecognizerListener
-@@ -99,7 +100,9 @@ class AudioRecognizer(
+@@ -99,7 +101,10 @@ class AudioRecognizer(
      private val listener: AudioRecognizerListener,
      private val settings: AudioRecognizerSettings
  ) {
 -    private var isRecording = false
 +    @Volatile private var isRecording = false
-+    private var previewJob: Job? = null
-+    private val preview = PreviewWindow()
++    private val frames = if (settings.modelRunConfiguration.primaryModel === BUILTIN_ENGLISH_MODEL)
++        Channel<FloatArray>(Channel.UNLIMITED) else null
++    private var captured = 0
      private var recorder: AudioRecord? = null
  
      private val modelRunner = MultiModelRunner(modelManager)
-@@ -222,6 +225,7 @@ class AudioRecognizer(
+@@ -107,7 +112,7 @@ class AudioRecognizer(
+     private val canExpandSpace = settings.recordingConfiguration.canExpandSpace
+     private val useVAD = settings.recordingConfiguration.useVADAutoStop
+ 
+-    private var floatSamples: FloatBuffer = FloatBuffer.allocate(16000 * 30)
++    private var floatSamples: FloatBuffer = FloatBuffer.allocate(if (frames == null) 16000 * 30 else 0)
+     private var recorderJob: Job? = null
+     private var modelJob: Job? = null
+     private var loadModelJob: Job? = null
+@@ -222,6 +227,8 @@ class AudioRecognizer(
          recorder?.release()
          recorder = null
  
-+        previewJob?.cancel()
++        frames?.cancel()
++        loadModelJob?.cancel()
          modelJob?.cancel()
          isRecording = false
  
-@@ -308,6 +312,34 @@ class AudioRecognizer(
+@@ -308,6 +315,32 @@ class AudioRecognizer(
          return false
      }
  
-+    // Called on Main while the capture coroutine is suspended. Never queue old audio.
-+    private fun previewSpeech() {
-+        if (!isRecording || previewJob?.isActive == true || loadModelJob?.isCompleted != true) return
-+        val samples = preview.snapshot(floatSamples.array(), floatSamples.position()) ?: return
-+        val config = settings.modelRunConfiguration
-+        val fast = if (config.primaryModel === BUILTIN_ENGLISH_MODEL) {
-+            config.copy(primaryModel = ENGLISH_MODELS.first())
-+        } else config
++    private fun accept(samples: ShortArray, count: Int) {
++        val audio = FloatArray(count) { samples[it].toFloat() / Short.MAX_VALUE }
++        captured += count
++        if (frames != null) frames.trySend(audio) else floatSamples.put(audio)
++    }
 +
-+        previewJob = lifecycleScope.launch {
-+            val result = try {
-+                withContext(Dispatchers.Default) {
-+                    modelRunner.run(samples, fast, settings.decodingConfiguration,
-+                        object : ModelInferenceCallback by runnerCallback {
-+                            override fun updateStatus(state: InferenceState) {}
-+                        }, DecodingMode.Greedy)
++    private fun startStreaming(input: Channel<FloatArray>) {
++        loadModelJob = lifecycleScope.launch(Dispatchers.Default) {
++            val text = try {
++                transcribe(context.assets, input) { partial ->
++                    withContext(Dispatchers.Main) { listener.partialResult(partial) }
 +                }
-+            } catch (_: InferenceCancelledException) {
-+                return@launch
-+            } catch (_: InvalidModelException) {
++            } catch (e: CancellationException) {
++                throw e
++            } catch (e: Exception) {
++                Log.e("MrVoice", "Streaming recognition failed", e)
++                withContext(Dispatchers.Main) {
++                    listener.modelLoadingFailed()
++                    reset()
++                }
 +                return@launch
 +            }
-+            if (!isRecording) return@launch
-+            val draft = preview.render(samples.size, if (isBlankResult(result)) "" else result)
-+            if (draft.isNotBlank()) listener.partialResult(draft)
++            withContext(Dispatchers.Main) { listener.finished(text) }
 +        }
 +    }
 +
      private suspend fun recordingJob(recorder: AudioRecord, vad: VadModel?) {
          var hasTalked = false
          var anyNoiseAtAll = false
-@@ -330,10 +362,12 @@ class AudioRecognizer(
+@@ -330,10 +363,12 @@ class AudioRecognizer(
          while (isRecording) {
              yield()
              val nRead = recorder.read(samples, 0, 1600, AudioRecord.READ_BLOCKING)
@@ -4984,29 +5715,71 @@ index 22e130b..0ac4f4d 100644
 +            }
  
 -            var isRunningOutOfSpace = (floatSamples.remaining() < nRead.coerceAtLeast(1600)) && !expandSpaceIfAllowed()
-+            val isRunningOutOfSpace = (floatSamples.remaining() < nRead.coerceAtLeast(1600)) && !expandSpaceIfAllowed()
++            val isRunningOutOfSpace = frames == null && (floatSamples.remaining() < nRead.coerceAtLeast(1600)) && !expandSpaceIfAllowed()
  
              val hasNotTalkedRecently = hasTalked && (numConsecutiveNonSpeech > 66) && useVAD
              if (isRunningOutOfSpace || hasNotTalkedRecently) {
-@@ -413,7 +447,8 @@ class AudioRecognizer(
+@@ -374,11 +409,11 @@ class AudioRecognizer(
+                 }
+             }
+ 
+-            floatSamples.put(samples.sliceArray(0 until nRead).map { it.toFloat() / Short.MAX_VALUE.toFloat() }.toFloatArray())
++            accept(samples, nRead)
+ 
+             // Don't set hasTalked if the start sound may still be playing, otherwise on some
+             // devices the rms just explodes and `hasTalked` is always true
+-            val startSoundPassed = (floatSamples.position() > 16000 * 0.6)
++            val startSoundPassed = (captured > 16000 * 0.6)
+             if (!startSoundPassed) {
+                 numConsecutiveSpeech = 0
+                 numConsecutiveNonSpeech = 0
+@@ -396,7 +431,7 @@ class AudioRecognizer(
+             }
+ 
+             // Check if mic is blocked
+-            val blockCheckTimePassed = (floatSamples.position() > 2 * 16000) // two seconds
++            val blockCheckTimePassed = (captured > 2 * 16000) // two seconds
+             if (!anyNoiseAtAll && canMicBeBlocked && blockCheckTimePassed) {
+                 isMicBlocked = true
+             }
+@@ -413,7 +448,7 @@ class AudioRecognizer(
  
              yield()
              withContext(Dispatchers.Main) {
 -                listener.updateMagnitude(magnitude, state)
 +                if (isRecording) listener.updateMagnitude(magnitude, state)
-+                if (hasTalked) previewSpeech()
              }
  
              // Skip ahead as much as possible, in case we are behind (taking more than
-@@ -449,6 +484,7 @@ class AudioRecognizer(
-     @Throws(SecurityException::class)
-     private fun createRecorderAndJob(preferBluetoothMic: Boolean): MicrophoneDeviceState {
-         isRecording = false
-+        previewJob?.cancel()
-         recorder?.stop()
+@@ -424,14 +459,14 @@ class AudioRecognizer(
+                     samples, 0, 1600, AudioRecord.READ_NON_BLOCKING
+                 )
+                 if (nRead2 > 0) {
+-                    if (floatSamples.remaining() < nRead2 && !expandSpaceIfAllowed()) {
++                    if (frames == null && floatSamples.remaining() < nRead2 && !expandSpaceIfAllowed()) {
+                         yield()
+                         withContext(Dispatchers.Main) {
+                             finish()
+                         }
+                         break
+                     }
+-                    floatSamples.put(samples.sliceArray(0 until nRead2).map { it.toFloat() / Short.MAX_VALUE.toFloat() }.toFloatArray())
++                    accept(samples, nRead2)
+                 } else {
+                     break
+                 }
+@@ -511,6 +546,10 @@ class AudioRecognizer(
  
-         val bluetoothInfo = setCommunicationDevice(preferBluetoothMic)
-@@ -534,10 +570,8 @@ class AudioRecognizer(
+         listener.recordingStarted(device)
+ 
++        if (frames != null) {
++            startStreaming(frames)
++            return
++        }
+         loadModelJob = lifecycleScope.launch {
+             withContext(Dispatchers.Default) {
+                 try {
+@@ -534,10 +573,8 @@ class AudioRecognizer(
              listener.languageDetected(language)
          }
  
@@ -5019,27 +5792,43 @@ index 22e130b..0ac4f4d 100644
      }
  
      private suspend fun runModel() {
-@@ -548,7 +582,8 @@ class AudioRecognizer(
+@@ -548,50 +585,41 @@ class AudioRecognizer(
              }
          }
  
 -        val floatArray = floatSamples.array().sliceArray(0 until floatSamples.position())
-+        // Pad the last word with silence without holding the microphone open.
-+        val floatArray = floatSamples.array().copyOf(floatSamples.position() + 4800)
- 
-         yield()
-         val outputText = try {
-@@ -569,28 +604,35 @@ class AudioRecognizer(
+-
+-        yield()
+-        val outputText = try {
+-             modelRunner.run(
+-                floatArray,
+-                settings.modelRunConfiguration,
+-                settings.decodingConfiguration,
+-                runnerCallback
+-            ).trim()
+-        }catch(e: InferenceCancelledException) {
+-            yield()
++        // User-imported offline models only. The bundled model never enters this path.
++        val text = try {
++            modelRunner.run(floatSamples.array().copyOf(floatSamples.position() + 4800),
++                settings.modelRunConfiguration, settings.decodingConfiguration, runnerCallback)
++        } catch (_: InferenceCancelledException) {
+             return
          }
- 
-         yield()
+-
+-        val text = when {
+-            isBlankResult(outputText) -> ""
+-            else -> outputText
+-        }
+-
+-        yield()
 -        lifecycleScope.launch {
 -            withContext(Dispatchers.Main) {
 -                yield()
 -                listener.finished(text)
 -            }
 -        }
-+        withContext(Dispatchers.Main) { listener.finished(text) }
++        withContext(Dispatchers.Main) { listener.finished(if (isBlankResult(text)) "" else text) }
      }
  
      private fun onFinishRecording() {
@@ -5053,89 +5842,173 @@ index 22e130b..0ac4f4d 100644
          isRecording = false
 -        recorder?.stop()
 -
-+        previewJob?.cancel()
-+        modelRunner.cancelAll()
          listener.processing()
  
 +        val source = recorder
          modelJob = lifecycleScope.launch {
 +            capture?.join()
              withContext(Dispatchers.Default) {
+-                runModel()
 +                if (source != null) {
 +                    val tail = ShortArray(1600)
 +                    while (true) {
 +                        yield()
 +                        val count = source.read(tail, 0, tail.size, AudioRecord.READ_NON_BLOCKING)
-+                        if (count <= 0 || (floatSamples.remaining() < count && !expandSpaceIfAllowed())) break
-+                        for (i in 0 until count) floatSamples.put(tail[i].toFloat() / Short.MAX_VALUE)
++                        if (count <= 0 || (frames == null && floatSamples.remaining() < count && !expandSpaceIfAllowed())) break
++                        accept(tail, count)
 +                    }
 +                    source.stop()
 +                }
-                 runModel()
++                if (frames != null) frames.close() else runModel()
              }
          }
-diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt
-index bb082ed..489fec6 100644
---- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt
+     }
+diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt
+index bb082ed..9819026 100644
+--- c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt
 +++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/Models.kt
-@@ -5,8 +5,8 @@ import org.futo.voiceinput.shared.types.ModelDownloadable
+@@ -1,31 +1,16 @@
+ package org.futo.voiceinput.shared
+ 
+-import org.futo.voiceinput.shared.types.ModelBuiltInAsset
++import android.content.Context
+ import org.futo.voiceinput.shared.types.ModelDownloadable
  import org.futo.voiceinput.shared.types.ModelLoader
  
- val BUILTIN_ENGLISH_MODEL: ModelLoader = ModelBuiltInAsset(
+-val BUILTIN_ENGLISH_MODEL: ModelLoader = ModelBuiltInAsset(
 -    name = R.string.tiny_en_name,
 -    ggmlFile = "tiny_en_acft_q8_0.bin.not.tflite"
-+    name = R.string.small_en_name,
-+    ggmlFile = "small_en_acft_q8_0.bin"
- )
- 
- val ENGLISH_MODELS: List<ModelLoader> = listOf(
-diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/PreviewWindow.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/PreviewWindow.kt
-new file mode 100644
-index 0000000..e521065
---- /dev/null
-+++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/PreviewWindow.kt
-@@ -0,0 +1,24 @@
-+package org.futo.voiceinput.shared
-+
-+// One in-flight snapshot. Only the full recording is used for the final result.
-+internal class PreviewWindow(private val rate: Int = 16000) {
-+    private var start = 0
-+    private var next = 2 * rate
-+    private var prefix = ""
-+
-+    fun snapshot(samples: FloatArray, count: Int): FloatArray? {
-+        if (count < next) return null
-+        val end = minOf(count, start + 20 * rate)
-+        next = end + 2 * rate
-+        return samples.copyOfRange(start, end)
-+    }
-+
-+    fun render(size: Int, text: String): String {
-+        val draft = "$prefix ${text.trim()}".trim()
-+        if (size == 20 * rate) {
-+            start += size
-+            prefix = draft
-+        }
-+        return draft
-+    }
+-)
+-
+-val ENGLISH_MODELS: List<ModelLoader> = listOf(
+-    ModelBuiltInAsset(
+-        name = R.string.tiny_en_name,
+-        ggmlFile = "tiny_en_acft_q8_0.bin.not.tflite"
+-    ),
+-
+-    ModelDownloadable(
+-        name = R.string.base_en_name,
+-        ggmlFile = "base_en_acft_q8_0.bin",
+-        checksum = "e9b4b7b81b8a28769e8aa9962aa39bb9f21b622cf6a63982e93f065ed5caf1c8"
+-    ),
+-    ModelDownloadable(
+-        name = R.string.small_en_name,
+-        ggmlFile = "small_en_acft_q8_0.bin",
+-        checksum = "58fbe949992dafed917590d58bc12ca577b08b9957f0b3e0d7ee71b64bed3aa8"
+-    ),
+-)
++val BUILTIN_ENGLISH_MODEL: ModelLoader = object : ModelLoader {
++    override val name = R.string.streaming_english
++    override fun exists(context: Context) = true
++    override fun getRequiredDownloadList(context: Context) = emptyList<String>()
++    override fun loadGGML(context: Context) = error("Streaming English uses its own decoder")
++    override fun key(context: Context) = "streaming-en"
 +}
-diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/RecognizerView.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/RecognizerView.kt
-index 5a973c6..911e67c 100644
---- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/RecognizerView.kt
+ 
+ val MULTILINGUAL_MODELS: List<ModelLoader> = listOf(
+     ModelDownloadable(
+diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/RecognizerView.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/RecognizerView.kt
+index 5a973c6..c489c6e 100644
+--- c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/RecognizerView.kt
 +++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/RecognizerView.kt
-@@ -119,7 +119,8 @@ class RecognizerView(
+@@ -119,7 +119,9 @@ class RecognizerView(
                  InnerRecognize(
                      magnitude = magnitudeState,
                      state = statusState,
 -                    device = currentDeviceState
 +                    device = currentDeviceState,
++                    transcript = partialDecodingText.value,
 +                    onStop = ::finish
                  )
              }
  
-diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt
-index 65d423d..c2a3778 100644
---- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt
+@@ -178,9 +180,9 @@ class RecognizerView(
+         }
+ 
+         override fun partialResult(result: String) {
++            partialDecodingText.value = result
+             listener.partialResult(result)
+             if (settings.shouldShowInlinePartialResult && result.isNotBlank()) {
+-                partialDecodingText.value = result
+                 currentViewState.value = CurrentView.PartialDecodingResult
+             }
+         }
+@@ -221,6 +223,7 @@ class RecognizerView(
+ 
+         override fun recordingStarted(device: MicrophoneDeviceState) {
+             updateMagnitude(0.0f, MagnitudeState.NOT_TALKED_YET)
++            partialDecodingText.value = ""
+             currentDeviceState.value = device
+             listener.recordingStarted(device)
+         }
+diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/StreamingVoice.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/StreamingVoice.kt
+new file mode 100644
+index 0000000..f299d02
+--- /dev/null
++++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/StreamingVoice.kt
+@@ -0,0 +1,59 @@
++package org.futo.voiceinput.shared
++
++import android.content.res.AssetManager
++import com.k2fsa.sherpa.onnx.OnlineModelConfig
++import com.k2fsa.sherpa.onnx.OnlineRecognizer
++import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
++import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
++import kotlinx.coroutines.channels.ReceiveChannel
++import kotlinx.coroutines.yield
++
++// One decoder state per dictation. The microphone can keep recording during model startup.
++internal suspend fun transcribe(
++    assets: AssetManager,
++    frames: ReceiveChannel<FloatArray>,
++    display: suspend (String) -> Unit
++): String {
++    val recognizer = OnlineRecognizer(assets, OnlineRecognizerConfig(
++        modelConfig = OnlineModelConfig(
++            transducer = OnlineTransducerModelConfig(
++                encoder = "voice/encoder.int8.onnx",
++                decoder = "voice/decoder.int8.onnx",
++                joiner = "voice/joiner.int8.onnx"
++            ),
++            tokens = "voice/tokens.txt",
++            numThreads = 2
++        ),
++        enableEndpoint = false
++    ))
++    try {
++        val stream = recognizer.createStream()
++        try {
++            var text = ""
++            suspend fun decodeReady() {
++                while (recognizer.isReady(stream)) {
++                    yield()
++                    recognizer.decode(stream)
++                    val next = recognizer.getResult(stream).text.trim().replaceFirstChar { it.uppercase() }
++                    if (next.isNotEmpty() && next != text) {
++                        text = next
++                        display(text)
++                    }
++                }
++            }
++            for (frame in frames) {
++                stream.acceptWaveform(frame, 16000)
++                decodeReady()
++            }
++            // Flush the encoder's lookahead without submitting any recorded sample twice.
++            stream.acceptWaveform(FloatArray(19200), 16000)
++            stream.inputFinished()
++            decodeReady()
++            return text
++        } finally {
++            stream.release()
++        }
++    } finally {
++        recognizer.release()
++    }
++}
+diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt
+index 65d423d..6516745 100644
+--- c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt
 +++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt
 @@ -69,17 +69,18 @@ data class MicrophoneDeviceState(
  )
@@ -5167,12 +6040,13 @@ index 65d423d..c2a3778 100644
      }
  }
  
-@@ -173,33 +174,25 @@ private fun BoxScope.BluetoothToggleIcon(device: MutableState<MicrophoneDeviceSt
+@@ -173,33 +174,26 @@ private fun BoxScope.BluetoothToggleIcon(device: MutableState<MicrophoneDeviceSt
  fun InnerRecognize(
      magnitude: MutableFloatState = mutableFloatStateOf(0.5f),
      state: MutableState<MagnitudeState> = mutableStateOf(MagnitudeState.MIC_MAY_BE_BLOCKED),
 -    device: MutableState<MicrophoneDeviceState>? = null
 +    device: MutableState<MicrophoneDeviceState>? = null,
++    transcript: String = "",
 +    onStop: () -> Unit
  ) {
      Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -5201,7 +6075,7 @@ index 65d423d..c2a3778 100644
 -        )
 -
 +        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-+            Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
++            Text(transcript.takeLast(60).ifBlank { text }, maxLines = 2, modifier = Modifier.padding(horizontal = 40.dp), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
 +                color = MaterialTheme.colorScheme.onSurface)
 +            VoiceLevel(magnitude)
 +            androidx.compose.material3.Button(onClick = onStop, modifier = Modifier.height(48.dp)) {
@@ -5212,7 +6086,7 @@ index 65d423d..c2a3778 100644
          BluetoothToggleIcon(device)
      }
  }
-@@ -207,8 +200,8 @@ fun InnerRecognize(
+@@ -207,8 +201,8 @@ fun InnerRecognize(
  
  @Composable
  fun ColumnScope.RecognizeLoadingCircle(text: String = "Initializing...") {
@@ -5223,9 +6097,9 @@ index 65d423d..c2a3778 100644
          color = MaterialTheme.colorScheme.primary
      )
      Spacer(modifier = Modifier.height(8.dp))
-diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt
+diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt
 index 5a092fd..3467f94 100644
---- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt
+--- c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt
 +++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/ModelManager.kt
 @@ -8,15 +8,11 @@ import org.futo.voiceinput.shared.types.ModelLoader
  class ModelManager(
@@ -5245,9 +6119,9 @@ index 5a092fd..3467f94 100644
      }
  
      fun cancelAll() {
-diff --git i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt
+diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt
 index a0fc917..a12d95d 100644
---- i/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt
+--- c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt
 +++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/whisper/MultiModelRunner.kt
 @@ -52,7 +52,8 @@ class MultiModelRunner(
          samples: FloatArray,
@@ -5277,39 +6151,15 @@ index a0fc917..a12d95d 100644
                  suppressNonSpeechTokens = decodingConfiguration.suppressSymbols,
                  partialResultCallback = {
                      callback.partialResult(it)
-diff --git i/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/PreviewWindowTest.kt w/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/PreviewWindowTest.kt
-new file mode 100644
-index 0000000..0269404
---- /dev/null
-+++ w/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/PreviewWindowTest.kt
-@@ -0,0 +1,30 @@
-+package org.futo.voiceinput.shared
-+
-+import org.junit.Assert.*
-+import org.junit.Test
-+
-+class PreviewWindowTest {
-+    @Test fun previewsReplaceDraftsWithoutChangingCapture() {
-+        val window = PreviewWindow(rate = 1)
-+        val audio = FloatArray(30) { it.toFloat() }
-+        assertNull(window.snapshot(audio, 1))
-+        val first = window.snapshot(audio, 2)!!
-+        first[0] = 42f
-+        assertEquals(0f, audio[0], 0f)
-+        assertEquals("we", window.render(first.size, "we"))
-+        assertNull(window.snapshot(audio, 3))
-+        assertEquals("we test", window.render(window.snapshot(audio, 4)!!.size, "we test"))
-+    }
-+
-+    @Test fun slowInferenceKeepsEverySampleAcrossWindows() {
-+        val window = PreviewWindow(rate = 1)
-+        val audio = FloatArray(45) { it.toFloat() }
-+        val first = window.snapshot(audio, 38)!!
-+        window.render(first.size, "first")
-+        val second = window.snapshot(audio, 45)!!
-+        window.render(second.size, "second")
-+        val last = window.snapshot(audio, 45)!!
-+        assertArrayEquals(audio, first + second + last, 0f)
-+        assertEquals("first second last", window.render(last.size, "last"))
-+    }
-+}
+diff --git c/voiceinput-shared/src/main/res/values/strings-voiceinput.xml w/voiceinput-shared/src/main/res/values/strings-voiceinput.xml
+index f9df4d5..516f961 100644
+--- c/voiceinput-shared/src/main/res/values/strings-voiceinput.xml
++++ w/voiceinput-shared/src/main/res/values/strings-voiceinput.xml
+@@ -39,6 +39,7 @@
+     <!-- Model name for the base english model -->
+     <string name="base_en_name">English-74 (slower, more accurate)</string>
+     <!-- Model name for the small english model -->
++    <string name="streaming_english">English · Live</string>
+     <string name="small_en_name">English-244 (slow)</string>
+ 
+     <!-- Model name for the tiny model -->

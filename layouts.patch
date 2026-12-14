@@ -1,0 +1,13 @@
+diff --git c/Special/number_basic.yaml w/Special/number_basic.yaml
+index 7d292dc..e3e866b 100644
+--- c/Special/number_basic.yaml
++++ w/Special/number_basic.yaml
+@@ -33,7 +33,7 @@ rows:
+     splittable: false
+   - bottom:
+       - {type: contextual, fallbackKey: ","}
+-      - {type: base, spec: "0", moreKeys: "!noPanelAutoMoreKey!,+"}
++      - {type: base, spec: "0", moreKeys: ["!noPanelAutoMoreKey!", "+"]}
+       - {type: base, spec: "."}
+       - {type: enter, attributes: { width: Grow }}
+     attributes: *globalAttrs

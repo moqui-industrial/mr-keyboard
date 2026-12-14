@@ -6,7 +6,7 @@ spec({
 feature("only the pinned English model matches the packaging profile", {
     when() {
         const verify = sha256 => call("keyboard.InputServices.check#VoiceModel", { sha256 }).matches
-        return { good: verify("58fbe949992dafed917590d58bc12ca577b08b9957f0b3e0d7ee71b64bed3aa8"), bad: verify("wrong") }
+        return { good: verify("78e2b79fcf7271553a74402a76b771b09ea40117a39566a79f52235b23db6358"), bad: verify("wrong") }
     },
     then({ good, bad }) {
         good == true
