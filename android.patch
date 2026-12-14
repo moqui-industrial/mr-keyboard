@@ -3973,6 +3973,62 @@ z?1VrKcDLjSAsU=+8HUYEntsGikQPwhbwd2ThwHbHmhdIvK?0sjMK&dIJQZL_WOaBD
 za>0JFzxJoeo$F4lJ0h}3J<;mv1jQ3`x~>>KsS$nnS>-=}-{;?lN;gR^V_;xl@O1Ta
 JS?83{1OP&;Gk5?1
 
+diff --git c/java/res/values-sw430dp/config-per-form-factor.xml w/java/res/values-sw430dp/config-per-form-factor.xml
+index 8868081..8c5c309 100644
+--- c/java/res/values-sw430dp/config-per-form-factor.xml
++++ w/java/res/values-sw430dp/config-per-form-factor.xml
+@@ -22,7 +22,7 @@
+ <resources>
+     <bool name="config_enable_show_key_preview_popup_option">true</bool>
+     <!-- Whether or not Popup on key press is enabled by default -->
+-    <bool name="config_default_key_preview_popup">true</bool>
++    <bool name="config_default_key_preview_popup">false</bool>
+     <bool name="config_default_sound_enabled">false</bool>
+     <bool name="config_enable_show_voice_key_option">true</bool>
+     <bool name="config_key_selection_by_dragging_finger">true</bool>
+diff --git c/java/res/values-sw600dp/config-per-form-factor.xml w/java/res/values-sw600dp/config-per-form-factor.xml
+index 0872458..af30ad0 100644
+--- c/java/res/values-sw600dp/config-per-form-factor.xml
++++ w/java/res/values-sw600dp/config-per-form-factor.xml
+@@ -22,8 +22,8 @@
+ <resources>
+     <bool name="config_enable_show_key_preview_popup_option">true</bool>
+     <!-- Whether or not Popup on key press is enabled by default -->
+-    <bool name="config_default_key_preview_popup">true</bool>
+-    <bool name="config_default_sound_enabled">true</bool>
++    <bool name="config_default_key_preview_popup">false</bool>
++    <bool name="config_default_sound_enabled">false</bool>
+     <bool name="config_enable_show_voice_key_option">false</bool>
+     <bool name="config_key_selection_by_dragging_finger">true</bool>
+     <!-- Showing more keys keyboard, just above the touched point if true, aligned to the key if
+diff --git c/java/res/values-sw768dp/config-per-form-factor.xml w/java/res/values-sw768dp/config-per-form-factor.xml
+index fe33734..96fed7e 100644
+--- c/java/res/values-sw768dp/config-per-form-factor.xml
++++ w/java/res/values-sw768dp/config-per-form-factor.xml
+@@ -22,8 +22,8 @@
+ <resources>
+     <bool name="config_enable_show_key_preview_popup_option">true</bool>
+     <!-- Whether or not Popup on key press is enabled by default -->
+-    <bool name="config_default_key_preview_popup">true</bool>
+-    <bool name="config_default_sound_enabled">true</bool>
++    <bool name="config_default_key_preview_popup">false</bool>
++    <bool name="config_default_sound_enabled">false</bool>
+     <bool name="config_enable_show_voice_key_option">false</bool>
+     <bool name="config_key_selection_by_dragging_finger">true</bool>
+     <!-- Showing more keys keyboard, just above the touched point if true, aligned to the key if
+diff --git c/java/res/values/config-per-form-factor.xml w/java/res/values/config-per-form-factor.xml
+index 67fc751..ba63ff2 100644
+--- c/java/res/values/config-per-form-factor.xml
++++ w/java/res/values/config-per-form-factor.xml
+@@ -22,7 +22,7 @@
+ <resources>
+     <bool name="config_enable_show_key_preview_popup_option">true</bool>
+     <!-- Whether or not Popup on key press is enabled by default -->
+-    <bool name="config_default_key_preview_popup">true</bool>
++    <bool name="config_default_key_preview_popup">false</bool>
+     <bool name="config_default_sound_enabled">false</bool>
+     <bool name="config_enable_show_voice_key_option">true</bool>
+     <bool name="config_key_selection_by_dragging_finger">true</bool>
 diff --git c/java/res/values/strings-appname.xml w/java/res/values/strings-appname.xml
 index 1134427..e26aa5b 100644
 --- c/java/res/values/strings-appname.xml
@@ -4420,6 +4476,50 @@ index 2281f4c..5f277b1 100644
                  ? autoCorrectionOrNull.mWord : typedWord;
          if (stringToCommit != null) {
              if (TextUtils.isEmpty(typedWord)) {
+diff --git c/java/src/org/futo/inputmethod/latin/settings/Settings.java w/java/src/org/futo/inputmethod/latin/settings/Settings.java
+index 055c166..7afa3fa 100644
+--- c/java/src/org/futo/inputmethod/latin/settings/Settings.java
++++ w/java/src/org/futo/inputmethod/latin/settings/Settings.java
+@@ -155,7 +155,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
+ 
+     public static final String PREF_USE_WESTERN_NUMERALS = "pref_use_western_numerals";
+ 
+-    public static final int DEFAULT_ALT_SPACES_MODE = SPACES_MODE_ALL;
++    public static final int DEFAULT_ALT_SPACES_MODE = SPACES_MODE_SUGGESTIONS;
+ 
+     // Emoji
+     public static final String PREF_EMOJI_RECENT_KEYS = "emoji_recent_keys";
+diff --git c/java/src/org/futo/inputmethod/latin/settings/SettingsValues.java w/java/src/org/futo/inputmethod/latin/settings/SettingsValues.java
+index 30803dc..b3c3677 100644
+--- c/java/src/org/futo/inputmethod/latin/settings/SettingsValues.java
++++ w/java/src/org/futo/inputmethod/latin/settings/SettingsValues.java
+@@ -160,7 +160,7 @@ public class SettingsValues {
+         mInputAttributes = inputAttributes;
+ 
+         // Get the settings preferences
+-        mAutoCap = prefs.getBoolean(Settings.PREF_AUTO_CAP, true);
++        mAutoCap = prefs.getBoolean(Settings.PREF_AUTO_CAP, false);
+         mVibrateOn = Settings.readVibrationEnabled(prefs, res);
+         mSoundOn = Settings.readKeypressSoundEnabled(prefs, res);
+         mKeyPreviewPopupOn = Settings.readKeyPreviewPopupEnabled(prefs, res);
+@@ -176,7 +176,7 @@ public class SettingsValues {
+                         RegistryKt.getDefaultActionKey()
+                 ));
+         mShowsActionKey = mActionKeyId != -1;
+-        mIsNumberRowEnabledByUser = prefs.getBoolean(Settings.PREF_ENABLE_NUMBER_ROW, false);
++        mIsNumberRowEnabledByUser = prefs.getBoolean(Settings.PREF_ENABLE_NUMBER_ROW, true);
+         mIsNumberRowEnabled = mIsNumberRowEnabledByUser
+                 || (inputAttributes.mIsPasswordField && !inputAttributes.mIsNumericalPasswordField)
+                 || inputAttributes.mIsEmailField;
+@@ -186,7 +186,7 @@ public class SettingsValues {
+         mUseDictionaryKeyBoosting = prefs.getBoolean(Settings.PREF_USE_DICT_KEY_BOOSTING, true);
+         mUseContactsDict = prefs.getBoolean(Settings.PREF_KEY_USE_CONTACTS_DICT, true);
+         mUsePersonalizedDicts = prefs.getBoolean(Settings.PREF_KEY_USE_PERSONALIZED_DICTS, true);
+-        mUseDoubleSpacePeriod = prefs.getBoolean(Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD, true)
++        mUseDoubleSpacePeriod = prefs.getBoolean(Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD, false)
+                 && inputAttributes.mIsGeneralTextInput;
+         mBlockPotentiallyOffensive = Settings.readBlockPotentiallyOffensive(prefs, res);
+         mBlockSlurs = Settings.readBlockSlurs(prefs, res);
 diff --git c/java/src/org/futo/inputmethod/latin/uix/Action.kt w/java/src/org/futo/inputmethod/latin/uix/Action.kt
 index 1572fa8..5bd4089 100644
 --- c/java/src/org/futo/inputmethod/latin/uix/Action.kt
@@ -4721,7 +4821,7 @@ index 75f2f97..164acbb 100644
      ActionCategory.Disabled to listOf(MemoryDebugAction, SystemVoiceInputAction, BugViewerAction)
  )
 diff --git c/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt w/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
-index b518539..92fbdef 100644
+index b518539..972a0fd 100644
 --- c/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
 +++ w/java/src/org/futo/inputmethod/latin/uix/actions/VoiceInputAction.kt
 @@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
@@ -4762,7 +4862,14 @@ index b518539..92fbdef 100644
      private val initJob = manager.getLifecycleScope().launch(Dispatchers.Default) {
          yield()
          val settings = loadSettings()
-@@ -194,7 +200,6 @@ private class VoiceInputActionWindow(
+@@ -187,14 +193,9 @@ private class VoiceInputActionWindow(
+ 
+         this@VoiceInputActionWindow.recognizerView.value = recognizerView
+ 
+-        //yield()
+-        recognizerView.reset()
+-
+-        //yield()
          recognizerView.start()
      }
  
@@ -4770,7 +4877,7 @@ index b518539..92fbdef 100644
  
      @Composable
      private fun ModelDownloader(modelException: ModelDoesNotExistException) {
-@@ -208,24 +213,20 @@ private class VoiceInputActionWindow(
+@@ -208,24 +209,20 @@ private class VoiceInputActionWindow(
  
      @Composable
      override fun WindowContents(keyboardShown: Boolean) {
@@ -4803,7 +4910,7 @@ index b518539..92fbdef 100644
          }
      }
  
-@@ -267,17 +268,23 @@ private class VoiceInputActionWindow(
+@@ -267,17 +264,23 @@ private class VoiceInputActionWindow(
          wasFinished = true
  
          manager.getLifecycleScope().launch(Dispatchers.Main) {
@@ -5291,6 +5398,60 @@ index 1e70132..df7b19d 100644
      )
  )
 \ No newline at end of file
+diff --git c/java/src/org/futo/inputmethod/latin/uix/settings/pages/Typing.kt w/java/src/org/futo/inputmethod/latin/uix/settings/pages/Typing.kt
+index 0218653..990ad51 100644
+--- c/java/src/org/futo/inputmethod/latin/uix/settings/pages/Typing.kt
++++ w/java/src/org/futo/inputmethod/latin/uix/settings/pages/Typing.kt
+@@ -698,7 +698,7 @@ val NumberRowSettingMenu = UserSettingsMenu(
+         userSettingDecorationOnly {
+             PrimarySettingToggleDataStoreItem(
+                 stringResource(R.string.keyboard_settings_show_number_row),
+-                useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, false)
++                useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, true)
+             )
+         },
+ 
+@@ -707,11 +707,11 @@ val NumberRowSettingMenu = UserSettingsMenu(
+             default = {false},
+             key = Settings.PREF_USE_WESTERN_NUMERALS,
+         ).copy(visibilityCheck = {
+-            useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, false).value
++            useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, true).value
+         }),
+ 
+         UserSetting(name = R.string.keyboard_settings_number_row_style, visibilityCheck = {
+-            useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, false).value
++            useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, true).value
+         }) {
+             val context = LocalContext.current
+             val scheme = LocalKeyboardScheme.current
+@@ -805,7 +805,7 @@ val KeyboardSettingsMenu = UserSettingsMenu(
+             title = R.string.keyboard_settings_show_number_row,
+             subtitle = R.string.keyboard_settings_show_number_row_subtitle,
+             key = Settings.PREF_ENABLE_NUMBER_ROW,
+-            default = {false},
++            default = {true},
+             icon = { Text("123", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+                 modifier = Modifier.clearAndSetSemantics{}) },
+             submenu = NumberRowSettingMenu.navPath
+@@ -875,7 +875,7 @@ val TypingSettingsMenu = UserSettingsMenu(
+             title = R.string.auto_cap,
+             subtitle = R.string.auto_cap_summary,
+             key = Settings.PREF_AUTO_CAP,
+-            default = {true},
++            default = {false},
+             icon = {
+                 Text("Aa", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
+             }
+@@ -884,7 +884,7 @@ val TypingSettingsMenu = UserSettingsMenu(
+             title = R.string.use_double_space_period,
+             subtitle = R.string.use_double_space_period_summary,
+             key = Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD,
+-            default = {true},
++            default = {false},
+             icon = {
+                 Text(".", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
+             }
 diff --git c/java/src/org/futo/inputmethod/latin/uix/utils/FieldInput.kt w/java/src/org/futo/inputmethod/latin/uix/utils/FieldInput.kt
 new file mode 100644
 index 0000000..77ea666
@@ -5628,14 +5789,14 @@ index fc8eb25..2f4837c 100644
      implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
      implementation 'androidx.lifecycle:lifecycle-runtime:2.8.4'
 diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
-index 22e130b..47530cb 100644
+index 22e130b..02d125f 100644
 --- c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
 +++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/AudioRecognizer.kt
 @@ -29,6 +29,8 @@ import kotlinx.coroutines.cancelAndJoin
  import kotlinx.coroutines.launch
  import kotlinx.coroutines.withContext
  import kotlinx.coroutines.yield
-+import kotlinx.coroutines.channels.Channel
++import kotlinx.coroutines.channels.ReceiveChannel
 +import kotlinx.coroutines.CancellationException
  import org.futo.voiceinput.shared.ggml.InferenceCancelledException
  import org.futo.voiceinput.shared.ggml.InvalidModelException
@@ -5647,7 +5808,7 @@ index 22e130b..47530cb 100644
 -    private var isRecording = false
 +    @Volatile private var isRecording = false
 +    private val frames = if (settings.modelRunConfiguration.primaryModel === BUILTIN_ENGLISH_MODEL)
-+        Channel<FloatArray>(Channel.UNLIMITED) else null
++        VoiceFrames() else null
 +    private var captured = 0
      private var recorder: AudioRecord? = null
  
@@ -5661,26 +5822,36 @@ index 22e130b..47530cb 100644
      private var recorderJob: Job? = null
      private var modelJob: Job? = null
      private var loadModelJob: Job? = null
-@@ -222,6 +227,8 @@ class AudioRecognizer(
+@@ -216,14 +221,16 @@ class AudioRecognizer(
+     }
+ 
+     fun reset() {
+-        recorder?.stop()
++        isRecording = false
+         recorderJob?.cancel()
++        if (recorder?.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder?.stop()
+ 
          recorder?.release()
          recorder = null
  
 +        frames?.cancel()
 +        loadModelJob?.cancel()
          modelJob?.cancel()
-         isRecording = false
+-        isRecording = false
+ 
+         modelRunner.cancelAll()
  
 @@ -308,6 +315,32 @@ class AudioRecognizer(
          return false
      }
  
-+    private fun accept(samples: ShortArray, count: Int) {
++    private suspend fun accept(samples: ShortArray, count: Int) {
 +        val audio = FloatArray(count) { samples[it].toFloat() / Short.MAX_VALUE }
 +        captured += count
-+        if (frames != null) frames.trySend(audio) else floatSamples.put(audio)
++        if (frames != null) frames.send(audio) else floatSamples.put(audio)
 +    }
 +
-+    private fun startStreaming(input: Channel<FloatArray>) {
++    private fun startStreaming(input: ReceiveChannel<FloatArray>) {
 +        loadModelJob = lifecycleScope.launch(Dispatchers.Default) {
 +            val text = try {
 +                transcribe(context.assets, input) { partial ->
@@ -5742,7 +5913,7 @@ index 22e130b..47530cb 100644
              if (!anyNoiseAtAll && canMicBeBlocked && blockCheckTimePassed) {
                  isMicBlocked = true
              }
-@@ -413,7 +448,7 @@ class AudioRecognizer(
+@@ -413,25 +448,25 @@ class AudioRecognizer(
  
              yield()
              withContext(Dispatchers.Main) {
@@ -5751,7 +5922,11 @@ index 22e130b..47530cb 100644
              }
  
              // Skip ahead as much as possible, in case we are behind (taking more than
-@@ -424,14 +459,14 @@ class AudioRecognizer(
+             // 100ms to process 100ms)
+-            while (true) {
++            while (isRecording) {
+                 yield()
+                 val nRead2 = recorder.read(
                      samples, 0, 1600, AudioRecord.READ_NON_BLOCKING
                  )
                  if (nRead2 > 0) {
@@ -5768,18 +5943,26 @@ index 22e130b..47530cb 100644
                  } else {
                      break
                  }
-@@ -511,6 +546,10 @@ class AudioRecognizer(
+@@ -498,6 +533,7 @@ class AudioRecognizer(
+     }
+ 
+     private fun startRecording() {
++        val input = frames?.start()
+         val device = try {
+             createRecorderAndJob(settings.recordingConfiguration.preferBluetoothMic)
+         } catch (e: SecurityException) {
+@@ -511,6 +547,10 @@ class AudioRecognizer(
  
          listener.recordingStarted(device)
  
-+        if (frames != null) {
-+            startStreaming(frames)
++        if (input != null) {
++            startStreaming(input)
 +            return
 +        }
          loadModelJob = lifecycleScope.launch {
              withContext(Dispatchers.Default) {
                  try {
-@@ -534,10 +573,8 @@ class AudioRecognizer(
+@@ -534,10 +574,8 @@ class AudioRecognizer(
              listener.languageDetected(language)
          }
  
@@ -5792,7 +5975,7 @@ index 22e130b..47530cb 100644
      }
  
      private suspend fun runModel() {
-@@ -548,50 +585,41 @@ class AudioRecognizer(
+@@ -548,50 +586,50 @@ class AudioRecognizer(
              }
          }
  
@@ -5849,17 +6032,26 @@ index 22e130b..47530cb 100644
 +            capture?.join()
              withContext(Dispatchers.Default) {
 -                runModel()
-+                if (source != null) {
-+                    val tail = ShortArray(1600)
-+                    while (true) {
-+                        yield()
-+                        val count = source.read(tail, 0, tail.size, AudioRecord.READ_NON_BLOCKING)
-+                        if (count <= 0 || (frames == null && floatSamples.remaining() < count && !expandSpaceIfAllowed())) break
-+                        accept(tail, count)
++                try {
++                    if (source != null) {
++                        val tail = ShortArray(1600)
++                        // Drain at most the recorder buffer, even if new samples keep arriving.
++                        var remaining = source.bufferSizeInFrames
++                        while (remaining > 0) {
++                            yield()
++                            val count = source.read(tail, 0, min(tail.size, remaining), AudioRecord.READ_NON_BLOCKING)
++                            if (count <= 0 || (frames == null && floatSamples.remaining() < count && !expandSpaceIfAllowed())) break
++                            remaining -= count
++                            accept(tail, count)
++                        }
++                        source.stop()
 +                    }
-+                    source.stop()
++                } catch (e: IllegalStateException) {
++                    Log.e("MrVoice", "Microphone stopped during the final read", e)
++                } finally {
++                    frames?.finish()
 +                }
-+                if (frames != null) frames.close() else runModel()
++                if (frames == null) runModel()
              }
          }
      }
@@ -5943,7 +6135,7 @@ index 5a973c6..c489c6e 100644
          }
 diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/StreamingVoice.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/StreamingVoice.kt
 new file mode 100644
-index 0000000..f299d02
+index 0000000..cf2c6c3
 --- /dev/null
 +++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/StreamingVoice.kt
 @@ -0,0 +1,59 @@
@@ -5959,7 +6151,7 @@ index 0000000..f299d02
 +
 +// One decoder state per dictation. The microphone can keep recording during model startup.
 +internal suspend fun transcribe(
-+    assets: AssetManager,
++    assets: AssetManager?,
 +    frames: ReceiveChannel<FloatArray>,
 +    display: suspend (String) -> Unit
 +): String {
@@ -6004,6 +6196,38 @@ index 0000000..f299d02
 +        }
 +    } finally {
 +        recognizer.release()
++    }
++}
+diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/VoiceFrames.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/VoiceFrames.kt
+new file mode 100644
+index 0000000..59a24ed
+--- /dev/null
++++ w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/VoiceFrames.kt
+@@ -0,0 +1,26 @@
++package org.futo.voiceinput.shared
++
++import kotlinx.coroutines.channels.Channel
++import kotlinx.coroutines.channels.ReceiveChannel
++
++// A canceled channel cannot be reused. Open a fresh one before starting the microphone.
++internal class VoiceFrames {
++    private var queue: Channel<FloatArray>? = null
++
++    fun start(): ReceiveChannel<FloatArray> {
++        cancel()
++        return Channel<FloatArray>(Channel.UNLIMITED).also { queue = it }
++    }
++
++    suspend fun send(frame: FloatArray) {
++        checkNotNull(queue).send(frame)
++    }
++
++    fun finish() {
++        queue?.close()
++    }
++
++    fun cancel() {
++        queue?.cancel()
 +    }
 +}
 diff --git c/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt w/voiceinput-shared/src/main/java/org/futo/voiceinput/shared/ui/RecognizeViews.kt
@@ -6163,3 +6387,44 @@ index f9df4d5..516f961 100644
      <string name="small_en_name">English-244 (slow)</string>
  
      <!-- Model name for the tiny model -->
+diff --git c/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/VoiceFramesTest.kt w/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/VoiceFramesTest.kt
+new file mode 100644
+index 0000000..771a242
+--- /dev/null
++++ w/voiceinput-shared/src/test/java/org/futo/voiceinput/shared/VoiceFramesTest.kt
+@@ -0,0 +1,35 @@
++package org.futo.voiceinput.shared
++
++import kotlinx.coroutines.channels.toList
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.*
++import org.junit.Test
++
++class VoiceFramesTest {
++    @Test fun resetBeforeStartStillDeliversLiveAudioAndDrainsOnce() = runBlocking {
++        val frames = VoiceFrames()
++        frames.cancel()
++        val input = frames.start()
++        val first = floatArrayOf(0.25f)
++        frames.send(first)
++        assertSame(first, input.tryReceive().getOrThrow())
++        val tail = floatArrayOf(0.5f)
++        frames.send(tail)
++        frames.finish()
++        assertEquals(listOf(tail), input.toList())
++    }
++
++    @Test fun canceledAudioNeverLeaksIntoNextSession() = runBlocking {
++        val frames = VoiceFrames()
++        val previous = frames.start()
++        frames.send(floatArrayOf(1f))
++        frames.cancel()
++        assertTrue(previous.tryReceive().isClosed)
++        val current = frames.start()
++        val next = floatArrayOf(0.1f)
++        frames.send(next)
++        assertSame(next, current.tryReceive().getOrThrow())
++        frames.finish()
++        assertTrue(current.tryReceive().isClosed)
++    }
++}

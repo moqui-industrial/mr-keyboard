@@ -16,6 +16,7 @@ The microphone feeds one Nemotron Speech stream as you speak. Each change appear
 Stop drains the microphone and finishes that stream. It never replays the recording.
 Imported Whisper models process audio only at Stop. Remove an English override to use live dictation.
 
+The number row starts on. Only suggestions add a space automatically. Auto-capitalization, double-space period, key popups and key sounds start off. Saved settings take priority.
 Press Backspace immediately after a wrong automatic change. Personalization remembers up to 500 rejected pairs by language.
 
 ## Field types
@@ -30,7 +31,7 @@ Password and PIN fields disable dictation. Apps must identify their fields corre
 Use Java 21, Android SDK 35, NDK 28.2.13676358, CMake 3.22.1, Git LFS, curl, unzip and tar with bzip2.
 Set ANDROID_HOME to the SDK directory.
 Run `./build.sh` from this directory. The script restores the pinned fork from `android.patch` on a fresh checkout.
-The script writes `Mr-Keyboard-1.0.5-arm64.apk`. Keep the local signing key for updates.
+The script writes `Mr-Keyboard-1.0.6-arm64.apk`. Keep the local signing key for updates.
 After editing the fork, mark new files with `git -C android add -N <path>`.
 Refresh the patch with `git -C android diff --binary --ignore-submodules=dirty HEAD > android.patch`. Refresh layout edits with `git -C android/java/assets/layouts diff --binary HEAD > layouts.patch`.
 The Gradle build uses the local Android debug key unless release signing is configured.
