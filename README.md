@@ -1,8 +1,11 @@
 # Mr. Keyboard and Mr. Voice
 
-Mr. Keyboard and Mr. Voice share one Android app. They use the FUTO keyboard core and a streaming English recognizer.
+Mr. Keyboard and Mr. Voice offer a privacy-first alternative to Gboard in one Android app.
+Swipe to type, correct a word or dictate a message in English. The FUTO keyboard and speech recognizer run on your phone.
 The app runs offline. The MR Moqui component supplies build defaults and a service to check the model digest.
 The phone does not need a server. Changing server settings does not change an installed APK.
+
+[Android guide](docs/Android.md) · Installation, first use and troubleshooting
 
 ## Install
 
